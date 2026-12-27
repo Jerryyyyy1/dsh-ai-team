@@ -97,7 +97,7 @@ def articles(root: Path, version: str) -> list[tuple[str, str, str]]:
     add("start", "快速开始",
         "> **安装前请确认权限**\n>\n> " + _part(install, "在可信工作区使用"),
         "## 安装文渊阁",
-        _part(install, "使用 DSH `0.4.0-rc.1`", "点侧栏"),
+        _part(install, "文渊阁要求 DSH `0.2.1-rc.2`", "点侧栏"),
         "## 用一句话创建项目",
         _part(task, "第一次打开文渊阁"),
         "可以先用一个小目标试跑，写清希望看到的结果和核对方法。",

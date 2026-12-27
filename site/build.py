@@ -85,7 +85,7 @@ def home():
 </section>
 <section class="wrap steps"><h2>从交办到验收</h2><div>{steps}</div></section>
 <section class="wrap steps"><h2>在三个地方使用文渊阁</h2><div>
-<a href="start.html"><small>01</small><h3>DSH 桌面版 · 浏览器版{ARROW}</h3><p>已适配 DSH 0.4.0-rc.1。打开完整工作台，交办任务、查看流程画布、并行验收和回放协作。</p></a>
+<a href="start.html"><small>01</small><h3>DSH 桌面版 · 浏览器版{ARROW}</h3><p>最低 DSH 版本为 0.2.1-rc.2。打开完整工作台，交办任务、查看流程画布、并行验收和回放协作。</p></a>
 <a href="mobile.html"><small>02</small><h3>DSH Go · Remote-only{ARROW}</h3><p>通过 DSH Remote 连接主机后，在普通会话里用 /ai-team 概览；问团队进展，wenyuan_overview 返回原生只读卡片。</p></a>
 <a href="gallery.html#32"><small>03</small><h3>手机上的只读工具卡{ARROW}</h3><p>命令直接读取项目、成员、任务和收件箱摘要；真实 Remote 实测中，模型调用概览后 DSH Go 原生渲染只读卡片。</p></a>
 </div></section>

@@ -87,10 +87,10 @@
 
 ### 升级 DSH 后提示插件不兼容
 
-文渊阁 `0.5.1` 的兼容范围未覆盖 DSH `0.4.0-rc.1`。先完全退出当前 DSH，再用新版附带的命令行在原安装配置中直接更新文渊阁。
+如果升级 DSH 后看到插件不兼容提示，先查看文渊阁版本。自 `0.5.3` 起，正式版和预览版按最低 DSH 版本 `0.2.1-rc.2` 检查。完全退出 DSH 后，用当前宿主附带的命令行更新原安装配置。
 
 ```powershell
-dsh plugin --profile desktop add "@suifei/dsh-ai-team@0.5.2"
+dsh plugin --profile desktop add "@suifei/dsh-ai-team@latest"
 dsh plugin --profile desktop list "@suifei/dsh-ai-team" --depth 0
 ```
 

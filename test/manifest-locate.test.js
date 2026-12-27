@@ -20,3 +20,7 @@ test('#26 the client entry the host reads from dsh.client still resolves', () =>
 	const client = createRequire(pkgPath).resolve(`${pkg.name}/client`);
 	assert.equal(client, fileURLToPath(new URL('../client.js', import.meta.url)));
 });
+
+test('the manifest declares a minimum DSH version without capping future versions', () => {
+	assert.match(pkg.engines.dsh, /^>=\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/);
+});
