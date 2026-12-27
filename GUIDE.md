@@ -85,6 +85,17 @@
 
 巡检复用现有派员建议和冷却规则，记录被暂缓的建议。人员动作仍由已有授权流程处理。试跑样本和调整建议可回到 [#116](https://github.com/suifei/dsh-ai-team/issues/116)。
 
+### 升级 DSH 后提示插件不兼容
+
+文渊阁 `0.5.1` 的兼容范围未覆盖 DSH `0.4.0-rc.1`。先完全退出当前 DSH，再用新版附带的命令行在原安装配置中直接更新文渊阁。
+
+```powershell
+dsh plugin --profile desktop add "@suifei/dsh-ai-team@0.5.2"
+dsh plugin --profile desktop list "@suifei/dsh-ai-team" --depth 0
+```
+
+浏览器版把两条命令里的 `desktop` 换成 `web`。确认插件版本后重新打开 DSH，就能继续使用原来的项目和会话。
+
 ### 打开文渊阁后提示 503
 
 先确认插件安装在当前入口使用的 profile。桌面应用可用 `dsh plugin --profile desktop list "@suifei/dsh-ai-team" --depth 0` 回读版本。浏览器入口把命令里的 `desktop` 换成 `web`，并打开当前 Web 进程输出的完整 URL。

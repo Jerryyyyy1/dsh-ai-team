@@ -97,7 +97,7 @@ def articles(root: Path, version: str) -> list[tuple[str, str, str]]:
     add("start", "快速开始",
         "> **安装前请确认权限**\n>\n> " + _part(install, "在可信工作区使用"),
         "## 安装文渊阁",
-        _part(install, "**桌面版**", "点侧栏"),
+        _part(install, "使用 DSH `0.4.0-rc.1`", "点侧栏"),
         "## 用一句话创建项目",
         _part(task, "第一次打开文渊阁"),
         "可以先用一个小目标试跑，写清希望看到的结果和核对方法。",
@@ -195,6 +195,7 @@ def articles(root: Path, version: str) -> list[tuple[str, str, str]]:
         "[查看成员技能](gallery.html#33) · [查看移除确认](gallery.html#34) · [查看团队管理](gallery.html#11) · [查看验收方法](reviews.html)")
 
     add("trouble", "安装与运行排查",
+        "## 升级 DSH 后提示插件不兼容", guide["升级 DSH 后提示插件不兼容"],
         "## 打开文渊阁时出现 503", guide["打开文渊阁后提示 503"],
         "## 交办后没有新任务",
         "先看交办回执，再检查项目是否已经指定工作目录、项目运行开关是否打开。已送达表示消息进入了负责人会话。进入「并发」可以区分正在等待运行名额的成员和正在等待验收人的任务。",

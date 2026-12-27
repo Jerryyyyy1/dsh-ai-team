@@ -76,6 +76,7 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 	const toolGuards = [];
 	const archivedSessions = [];
 	const requestErrorListeners = [];
+	const requestFinishListeners = [];
 	const sessionEventListeners = [];
 	let changeLimit, pluginLimit = 0;
 	const wakeCalls = [];
@@ -100,6 +101,7 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 		on(event, listener) {
 			if (event === 'loader/volatile-update') changeLimit = listener;
 			if (event === 'agent/request-error') requestErrorListeners.push(listener);
+			if (event === 'agent/request-finish') requestFinishListeners.push(listener);
 			if (event === 'session/event') sessionEventListeners.push(listener);
 			return () => {};
 		},
@@ -482,7 +484,11 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 		});
 		assert.equal(agentTask.status, 200);
 		const agentTaskBody = await agentTask.json();
-		await new Promise((resolve) => setTimeout(resolve, 300));
+		const waitForWake = async check => {
+			const deadline = Date.now() + 5000;
+			while (Date.now() < deadline && !await check()) await new Promise(resolve => setTimeout(resolve, 25));
+		};
+		await waitForWake(() => wakeCalls.length > 0);
 		assert.equal(wakeCalls.length, 1);
 		assert.equal(wakeCalls[0].targetId, reseatedSessionId);
 		assert.match(wakeCalls[0].content[0].text, new RegExp(agentTaskBody.task.id));
@@ -496,11 +502,14 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify({ type: 'task.create', payload: { title: '续接任务', resultDefinition: 'x', ownerId: 'a1' } }),
 		})).json();
-		await new Promise((resolve) => setTimeout(resolve, 300));
+		let failedA1;
+		await waitForWake(async () => {
+			const state = await (await fetch(`${base}/ai-team/api/bootstrap`)).json();
+			failedA1 = state.members.find((member) => member.id === 'a1');
+			return failedA1.status === 'failed';
+		});
 		assert.equal(sendFailures.length, 0, 'the wake reached sendMessage');
 		assert.equal(activationCounter, activationsBefore, 'no new subagent is created for an unresumable session');
-		const afterUnresumable = await (await fetch(`${base}/ai-team/api/bootstrap`)).json();
-		const failedA1 = afterUnresumable.members.find((member) => member.id === 'a1');
 		assert.equal(failedA1.status, 'failed');
 		assert.equal(failedA1.sessionId, reseatedSessionId, 'the member keeps its one session');
 		// Human 决定复用同一会话：重新绑定后照常投递，仍是同一个会话。
@@ -548,6 +557,23 @@ test('host mounts the workbench routes on a real default-project ledger', async 
 		assert.equal(afterRecovery.agents.find((agent) => agent.name === '临时成员').attempts, 0);
 		assert.equal(afterRecovery.agents.find((agent) => agent.name === '临时成员').status, 'running');
 		assert.ok(afterRecovery.agents.find((agent) => agent.name === '临时成员').lastRecoveredAt !== undefined);
+
+		assert.equal(requestFinishListeners.length, 1);
+		const requestFinish = requestFinishListeners[0];
+		const modernRequest = { agent:{ id:reseatedSessionId }, config:{ provider:'p1', model:'rc1-model' }, turn:4, step:1 };
+		let finishContinued = 0;
+		const nextFinish = async () => { finishContinued++; };
+		await requestFinish({ ...modernRequest, reason:{ kind:'stop' } }, nextFinish);
+		const rateReason = { kind:'error', failure:{ status:429, code:'RATE_LIMIT', message:'rate limit' } };
+		await requestFinish({ ...modernRequest, reason:rateReason, signal:AbortSignal.abort() }, nextFinish);
+		const afterSkip = await (await fetch(`${base}/ai-team/api/bootstrap`)).json();
+		assert.equal(afterSkip.agents.find(agent => agent.name === '临时成员').attempts, 0);
+		await requestFinish({ ...modernRequest, reason:rateReason, retryPolicy:{ mode:'normal', maxRetries:0 } }, nextFinish);
+		assert.equal(finishContinued, 3);
+		const afterFinish = (await (await fetch(`${base}/ai-team/api/bootstrap`)).json()).agents.find(agent => agent.name === '临时成员');
+		assert.equal(afterFinish.attempts, 1);
+		assert.deepEqual([afterFinish.lastFailure.category, afterFinish.lastFailure.provider, afterFinish.lastFailure.model], ['rate_limit','p1','rc1-model']);
+		await sessionEventListeners[0](modernRequest.agent,{type:'turn/end',data:{reason:{kind:'completed'}}});
 
 		const timeout = { agent: {id: reseatedSessionId}, provider:'p1', failure:{code:'TIMEOUT'} };
 		const requestError = requestErrorListeners[0];

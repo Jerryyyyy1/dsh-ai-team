@@ -747,59 +747,64 @@ export function apply(ctx, config = {}) {
 		// limits end the turn too: no backoff clock means an immediate retry just
 		// burns the budget against a throttled route.
 		const requestAttempts = new Map();
-		const offRequestError = typeof ctx.on === 'function'
-			? ctx.on('agent/request-error', async (payload, next) => {
-				if (booted === null) return next();
-				const failureRuntime = runtimeForAgent(payload?.agent?.id);
-				const member = failureRuntime === null ? undefined : Object.values(failureRuntime.service.state.members ?? {})
-					.find((candidate) => candidate.sessionId === payload?.agent?.id);
-				if (member === undefined || failureRuntime === null) return next();
-				const failure = classifyLlmFailure(payload.failure);
-				const managed = payload.retryPolicy != null;
-				const stepKey = Number.isInteger(payload.turn) && Number.isInteger(payload.step)
-					? payload.turn + '/' + payload.step : undefined;
-				const attempt = nextRequestAttempt(requestAttempts, member.sessionId, Date.now(), undefined, stepKey);
-				if (managed) {
-					// Never extend a shorter provider budget. Keep explicit "always" and
-					// the host's own backoff. Only persist terminal failures.
-					if (payload.retryPolicy.mode === 'normal' && failure.retryable && attempt >= memberAttemptLimit(member.config)) {
-						diag.append({ev:'member.retry.limit',memberId:member.id,code:failure.code,attempt,step:payload.step});
-					} else {
-						const action = await next();
-						if (action != null || payload.signal?.aborted) return action;
-					}
+		const handleRequestFailure = async (payload, next) => {
+			if (booted === null) return next();
+			const failureRuntime = runtimeForAgent(payload?.agent?.id);
+			const member = failureRuntime === null ? undefined : Object.values(failureRuntime.service.state.members ?? {})
+				.find((candidate) => candidate.sessionId === payload?.agent?.id);
+			if (member === undefined || failureRuntime === null) return next();
+			const failure = classifyLlmFailure(payload.failure);
+			const managed = payload.retryPolicy != null;
+			const stepKey = Number.isInteger(payload.turn) && Number.isInteger(payload.step)
+				? payload.turn + '/' + payload.step : undefined;
+			const attempt = nextRequestAttempt(requestAttempts, member.sessionId, Date.now(), undefined, stepKey);
+			if (managed) {
+				// Never extend a shorter provider budget. Keep explicit "always" and
+				// the host's own backoff. Only persist terminal failures.
+				if (payload.retryPolicy.mode === 'normal' && failure.retryable && attempt >= memberAttemptLimit(member.config)) {
+					diag.append({ev:'member.retry.limit',memberId:member.id,code:failure.code,attempt,step:payload.step});
+				} else {
+					const action = await next();
+					if (action != null || payload.signal?.aborted) return action;
 				}
-				const finish = () => managed ? undefined : next();
+			}
+			const finish = () => managed ? undefined : next();
+			try {
+				await failureRuntime.service.recordMemberFailure(member.id, {
+					...failure,
+					provider: payload.provider ?? null,
+					model: payload.model ?? member.config?.model ?? null,
+				}, failureRuntime.id);
+			} catch (error) {
+				// diag 是唯一持久化通道：只打 console 等于线上不可诊断。
+				diag.append({ ev: 'member.failure.record.fail', memberId: member.id, message: error?.message ?? String(error) });
+				console.warn('[ai-team] member failure record failed:', member.id, error?.message ?? error);
+				return finish();
+			}
+			// 不可重试 ≠ 不可恢复：model_unavailable / context_overflow 声明的是
+			// fallback（换路），此前一律 next() 让它们的 fallback 永远不可达。
+			const fallbackCapable = failure.action === 'fallback' || failure.action === 'compact_or_fallback';
+			if (!failure.retryable && !fallbackCapable) return finish();
+			// Provider retries all used the original route, not the fallback list.
+			const decision = retryDecision(failure, member.config ?? {}, managed ? 1 : attempt);
+			if (decision.action === 'fallback' && decision.patch !== undefined) {
 				try {
-					await failureRuntime.service.recordMemberFailure(member.id, {
-						...failure,
-						provider: payload.provider ?? null,
-						model: member.config?.model ?? null,
-					}, failureRuntime.id);
+					await failureRuntime.service.applySystemFallback(member.id, decision.patch, 'llm-fallback', failureRuntime.id);
 				} catch (error) {
-					// diag 是唯一持久化通道：只打 console 等于线上不可诊断。
-					diag.append({ ev: 'member.failure.record.fail', memberId: member.id, message: error?.message ?? String(error) });
-					console.warn('[ai-team] member failure record failed:', member.id, error?.message ?? error);
-					return finish();
+					diag.append({ ev: 'member.fallback.fail', memberId: member.id, message: error?.message ?? String(error) });
+					console.warn('[ai-team] member fallback failed:', member.id, error?.message ?? error);
 				}
-				// 不可重试 ≠ 不可恢复：model_unavailable / context_overflow 声明的是
-				// fallback（换路），此前一律 next() 让它们的 fallback 永远不可达。
-				const fallbackCapable = failure.action === 'fallback' || failure.action === 'compact_or_fallback';
-				if (!failure.retryable && !fallbackCapable) return finish();
-				// Provider retries all used the original route, not the fallback list.
-				const decision = retryDecision(failure, member.config ?? {}, managed ? 1 : attempt);
-				if (decision.action === 'fallback' && decision.patch !== undefined) {
-					try {
-						await failureRuntime.service.applySystemFallback(member.id, decision.patch, 'llm-fallback', failureRuntime.id);
-					} catch (error) {
-						diag.append({ ev: 'member.fallback.fail', memberId: member.id, message: error?.message ?? String(error) });
-						console.warn('[ai-team] member fallback failed:', member.id, error?.message ?? error);
-					}
-				}
-				if (decision.action !== 'retry' || managed || payload.signal?.aborted) return finish();
-				return { kind: 'retry' };
-			}, { prepend:true })
-			: () => {};
+			}
+			if (decision.action !== 'retry' || managed || payload.signal?.aborted) return finish();
+			return { kind: 'retry' };
+		};
+		const offRequestError = ctx.on?.('agent/request-error', handleRequestFailure, { prepend:true });
+		const offRequestFinish = ctx.on?.('agent/request-finish', (payload, next) => {
+			const reason = payload?.reason;
+			if (!reason?.failure || payload.signal?.aborted || !['error', 'aborted'].includes(reason.kind)) return next();
+			return handleRequestFailure({ ...payload, provider:payload.config?.provider,
+				model:payload.config?.model, failure:reason.failure }, next);
+		}, { prepend:true });
 		// 诊断：记录成员 agent 可见的工具名与 preset。规范签名（cordis_inspect_query
 		// Event/agent/created 实测）：单参 payload = { agent, source, signal }，
 		// 不是 (scopeCarrier, agent)。此前按双参取会把 payload 当 agent，agentId 恒 null。
@@ -4647,7 +4652,8 @@ export function apply(ctx, config = {}) {
 			try { offLlmFault(); } catch { /* already disposed */ }
 			try { disposeSkillProvider(); } catch { /* already disposed */ }
 			try { disposeSkillOpt(); } catch { /* already disposed */ }
-			offRequestError();
+			offRequestError?.();
+			offRequestFinish?.();
 			if (typeof offMemberDispose === 'function') offMemberDispose();
 			offSessionEvent();
 			if (typeof offDeliveryAgent==='function') offDeliveryAgent();
