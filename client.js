@@ -496,6 +496,10 @@ window.__ModuleLoader__.load({
 			workspaceBrowseTitle: '浏览工作目录',
 			workspaceBrowseHome: '主目录',
 			workspaceBrowseParent: '上一级',
+			workspaceBrowseJump: '跳转路径',
+			workspaceBrowseJumpGo: '跳转',
+			workspaceBrowseCancelJump: '取消跳转',
+			workspaceBrowsePathHint: '完整路径，例如 D:/ 或 D:/work',
 			workspaceBrowseChoose: '使用当前目录',
 			workspaceBrowseEmpty: '此目录没有子目录。',
 			workspaceBrowseTruncated: '仅显示宿主返回的部分目录。',
@@ -1250,6 +1254,10 @@ window.__ModuleLoader__.load({
 			workspaceBrowseTitle: 'Browse workspace directories',
 			workspaceBrowseHome: 'Home',
 			workspaceBrowseParent: 'Parent directory',
+			workspaceBrowseJump: 'Go to path',
+			workspaceBrowseJumpGo: 'Go',
+			workspaceBrowseCancelJump: 'Cancel jump',
+			workspaceBrowsePathHint: 'Full path, e.g. D:/ or D:/work',
 			workspaceBrowseChoose: 'Use this directory',
 			workspaceBrowseEmpty: 'This directory has no subdirectories.',
 			workspaceBrowseTruncated: 'Only some directories were returned by the host.',
@@ -3725,6 +3733,7 @@ window.__ModuleLoader__.load({
 			const [listing, setListing] = React.useState(null);
 			const [error, setError] = React.useState('');
 			const [loading, setLoading] = React.useState(true);
+			const [pathJump, setPathJump] = React.useState(null);
 			const [folderName, setFolderName] = React.useState(null);
 			const [folderError, setFolderError] = React.useState('');
 			const [creating, setCreating] = React.useState(false);
@@ -3744,7 +3753,10 @@ window.__ModuleLoader__.load({
 				const load = async () => {
 					try {
 						const result = await service.listDirectory(request.path, signal);
-						if (!signal.aborted) setListing(result);
+						if (!signal.aborted) {
+							setListing(result);
+							setPathJump(null);
+						}
 					} catch (cause) {
 						if (!signal.aborted) setError(cause?.message ?? String(cause));
 					} finally {
@@ -3760,6 +3772,14 @@ window.__ModuleLoader__.load({
 				setFolderName(null);
 				setFolderError('');
 				setRequest({ path });
+			};
+			const jump = (event) => {
+				event.preventDefault();
+				const raw = pathJump?.trim();
+				if (!raw || busy) return;
+				// 只输入盘符（例如 D:）时补上分隔符，宿主只接受完整路径。
+				const target = /^[A-Za-z]:$/.test(raw) ? raw + '\\' : raw;
+				browse(target);
 			};
 			const canCreate = typeof service.createDirectory === 'function' && Boolean(listing?.path) && !loading && !error;
 			const busy = loading || creating;
@@ -3789,6 +3809,7 @@ window.__ModuleLoader__.load({
 				}
 			}
 			const parentPath = listing?.crumbs?.at(-2)?.path;
+			const jumpOpen = pathJump !== null;
 			return h(ModalBack, { onClose: close },
 				h('div', { className: 'at-modal at-directory-picker', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('workspaceBrowseTitle') },
 					h('h2', { className: 'at-modaltitle' }, t('workspaceBrowseTitle')),
@@ -3798,10 +3819,17 @@ window.__ModuleLoader__.load({
 					h('div', { className: 'at-directory-nav' },
 						h('button', { className: 'at-btn', type: 'button', disabled: busy, onClick: () => browse(undefined) }, t('workspaceBrowseHome')),
 						h('button', { className: 'at-btn', type: 'button', disabled: busy || !parentPath, onClick: () => browse(parentPath) }, t('workspaceBrowseParent')),
-						canCreate && folderName === null ? h('button', { className: 'at-btn', type: 'button', onClick: () => setFolderName('') }, t('workspaceNewFolder')) : null),
+						canCreate && !jumpOpen ? h('button', { className: 'at-btn', type: 'button', onClick: () => setFolderName('') }, t('workspaceNewFolder')) : null,
+						!jumpOpen ? h('button', { className: 'at-btn', type: 'button', disabled: busy, onClick: () => { setFolderName(null); setFolderError(''); setPathJump(listing?.path ?? ''); } }, t('workspaceBrowseJump')) : null),
 					listing?.path ? h('div', { className: 'at-modalmeta at-directory-path' }, listing.path) : null,
 					loading ? h('div', { className: 'at-modalmeta', role: 'status' }, t('loading')) : null,
 					error ? h('div', { className: 'at-modalerror at-directory-path', role: 'alert' }, tf(t, 'workspaceBrowseError', { message: error })) : null,
+					jumpOpen ? h('form', { className: 'at-field', onSubmit: jump, 'aria-busy': busy },
+						h('label', { className: 'at-field' }, t('workspaceBrowseJump'),
+							inputControl({ autoFocus: true, value: pathJump, disabled: busy, placeholder: t('workspaceBrowsePathHint'), onChange: (event) => setPathJump(event.target.value) })),
+						h('div', { className: 'at-modalactions' },
+							h('button', { className: 'at-btn', type: 'button', disabled: busy, onClick: () => setPathJump(null) }, t('workspaceBrowseCancelJump')),
+							h('button', { className: 'at-btn at-btn-primary', type: 'submit', disabled: busy || !pathJump.trim() }, t('workspaceBrowseJumpGo')))) : null,
 					canCreate && folderName !== null ? h('form', { className: 'at-field', onSubmit: createFolder, 'aria-busy': creating },
 						h('label', { className: 'at-field' }, t('workspaceFolderName'),
 							inputControl({ autoFocus: true, value: folderName, disabled: creating, onChange: (event) => setFolderName(event.target.value) })),
