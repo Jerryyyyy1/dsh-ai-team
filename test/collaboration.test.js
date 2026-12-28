@@ -167,6 +167,79 @@ test('LAN pairing, exclusive claim, Git delivery, review and restart share one S
 	assert.equal(await git.currentHead(), issue.base);
 });
 
+test('同一项目一边主持一边参与，远端发布不自动领单，项目、权限与目标彼此隔离', async t => {
+	const rootDir = await mkdtemp(join(tmpdir(), 'wenyuan-dual-'));
+	const runtimes = new Map();
+	const options = { runtimeFor:id=>runtimes.get(id), active:()=>({dataDir:rootDir,runtimes}) };
+	let routes = collaborationRoutes(options);
+	t.after(async () => {
+		await routes.close();
+		for (const runtime of runtimes.values()) runtime.close();
+		await rm(rootDir,{recursive:true,force:true});
+	});
+	const call = (projectId,action,args={}) => routes.run({projectId,action,...args});
+	for (const projectId of ['prj_east','prj_west','prj_third']) {
+		const workspacePath = join(rootDir,projectId);
+		await mkdir(workspacePath);
+		const git = new GitWorkspaceManager({workspacePath,dataDir:rootDir,projectId});
+		await git.run(workspacePath,['init','-q','--initial-branch=main']);
+		await git.run(workspacePath,['-c','user.name=flynn','-c','user.email=flynn@localhost','commit','--allow-empty','-qm','base']);
+		runtimes.set(projectId,await ProjectRuntime.open({rootDir,workspacePath,projectId,collaboration:true}));
+	}
+	const east=(action,args)=>call('prj_east',action,args);
+	const west=(action,args)=>call('prj_west',action,args);
+	const left=await east('start',{port:0});
+	const right=await west('start',{port:0});
+	const pending=await east('peer.join',{address:right.url,name:'配送开发组',code:(await west('invite')).code});
+	const issue={description:'请增加配送说明',scope:['delivery.md'],centerId:'prj_west'};
+	await assert.rejects(east('peer.issue',issue),err=>err.status===403);
+	await west('approve',{id:pending.id,role:'contributor'});
+	const other=await west('peer.join',{address:left.url,code:(await east('invite')).code});
+	await east('approve',{id:other.id,role:'reviewer'});
+	assert.equal((await east('peer.status')).centerId,'prj_west');
+	assert.equal((await west('peer.status')).centerId,'prj_east');
+	assert.equal((await call('prj_third','peer.connection')).connected,false);
+	await assert.rejects(call('prj_missing','peer.connection'),err=>err.status===404);
+	assert.throws(()=>east('peer.issue',{description:'缺少目的地'}),err=>err.status===409);
+	assert.throws(()=>east('peer.issue',{...issue,description:undefined}),err=>err.status===400);
+	await assert.rejects(east('peer.issue',{...issue,centerId:'prj_east'}),/目标枢纽/);
+	const sent=await east('peer.issue',issue);
+	assert.equal(sent.status,'pending');
+	assert.ok(!sent.assigneeId);
+	assert.deepEqual(sent.scope,issue.scope);
+	assert.equal((await west('info')).issues[0].id,sent.id);
+	await east('peer.comment',{centerId:'prj_west',taskId:sent.id,body:'请补充示例'});
+	const comments=await east('peer.comments',{centerId:'prj_west',taskId:sent.id});
+	assert.equal(comments.at(-1).body,'请补充示例');
+	assert.equal(comments.at(-1).author,'配送开发组');
+	assert.equal((await east('info')).issues.length,0);
+	await west('peer.issue',{description:'补充验收用例',centerId:'prj_east'});
+	assert.equal((await east('info')).issues[0].title,'补充验收用例');
+	assert.equal((await east('peer.status')).jobs.length,0);
+	await west('revoke',{id:pending.id});
+	await assert.rejects(east('peer.issue',issue),err=>err.status===401);
+	assert.equal((await west('info')).issues.length,1);
+	await routes.close();
+	routes=collaborationRoutes(options);
+	assert.equal((await east('peer.connection')).centerId,'prj_west');
+	assert.equal((await west('peer.connection')).centerId,'prj_east');
+	// Simulate the unscoped device selection written by earlier releases.
+	const legacy=new CollaborationPeer({dataDir:rootDir});
+	const state=await legacy.load();
+	delete state.byProject;
+	state.selected='prj_east';
+	await legacy.save(state);
+	const prior=await west('peer.connection');
+	assert.equal(prior.connected,false);
+	assert.equal(prior.saved.centerId,'prj_east');
+	assert.equal((await call('prj_third','peer.status')).connected,false);
+	const reopened=await east('start',{port:0});
+	const restored=await west('peer.address',{...prior.saved,address:reopened.url});
+	assert.equal(restored.approved,true);
+	assert.equal(restored.id,other.id);
+	assert.deepEqual(await call('prj_third','peer.connection'),{connected:false});
+});
+
 test('archiving a collaboration project closes its listener and the plugin cancels an in-flight public start', async t => {
 	const rootDir = await mkdtemp(join(tmpdir(), 'wenyuan-shutdown-'));
 	const runtime = await ProjectRuntime.open({ rootDir, projectId:'prj_shutdown', collaboration:true });

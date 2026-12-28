@@ -68,6 +68,7 @@ window.__ModuleLoader__.load({
 			board: '任务看板',
 			projects: '项目',
 			main: '主对话',
+			findMessages:'查找消息或发言人', findCards:'查找编号、任务或成员', earlierHit:'上一条匹配', laterHit:'下一条匹配', streamEnd:'跳到最新消息', allCards:'全部状态',
 			boardTab: '看板',
 			centerTab:'任务中心', centerInput:'搜索任务，或告诉团队你想做什么', centerFind:'查找', centerAgent:'执行者', centerProgress:'进度', centerReview:'审查', centerEvidence:'证据', centerPassed:'一次通过', centerRepassed:'复验通过', centerFirst:'首次待审', centerRecheck:'返工后待复验', centerChanges:'要求修改', centerDispatchHint:'未匹配现有任务。发送后由团队处理。', centerSource:'来源指令', centerRelated:'关联任务', centerHistoryError:'任务记录加载失败，请重试。',
 			tabSituation: '总览',
@@ -821,6 +822,7 @@ window.__ModuleLoader__.load({
 			board: 'All tasks',
 			projects: 'Projects',
 						main: 'Main',
+			findMessages:'Find messages or authors', findCards:'Find task, number or member', earlierHit:'Previous match', laterHit:'Next match', streamEnd:'Latest messages', allCards:'All statuses',
 			boardTab: 'Board',
 			centerTab:'Task center', centerInput:'Find a task or tell the team what you need', centerFind:'Find', centerAgent:'Assignee', centerProgress:'Progress', centerReview:'Review', centerEvidence:'Evidence', centerPassed:'Passed first review', centerRepassed:'Passed re-review', centerFirst:'First review', centerRecheck:'Awaiting re-review', centerChanges:'Changes requested', centerDispatchHint:'No matching task. Send this request to the team.', centerSource:'Source instruction', centerRelated:'Related tasks', centerHistoryError:'Could not load the task history. Retry.',
 			tabSituation: 'Overview',
@@ -1587,6 +1589,9 @@ window.__ModuleLoader__.load({
 			done: 'catDone',
 		};
 		const PROJECT_TABS = [['main','main','chat'],['board','boardTab','board'],['center','centerTab','menu'],['situation','tabSituation','layers']];
+		const projectTabs = hosted => hosted
+			? PROJECT_TABS.map(tab=>tab[0]==='center'?['center','collaborationBoard','skynet']:tab)
+			: [...PROJECT_TABS,['sky','collaborationBoard','skynet']];
 		const TEAM_TABS = [['members','teamMembersTab','users'],['presets','teamPresets','layers'],['people','teamPeople','folder']];
 		const cx = (...parts) => parts.filter(Boolean).join(' ');
 		// R-04 失败人话化：账本事件语言（member/llm-failed 的 category）转译为
@@ -1785,7 +1790,7 @@ window.__ModuleLoader__.load({
 				.at-intent-review:popover-open { animation:at-session-board-in .16s ease-out; }
 			}
 			.at-boardwrap.at-taskcenter { display:flex; flex-direction:column; gap:9px; padding:10px clamp(10px,1.8cqi,18px); }
-			.at-taskcenter > :is(.at-centerbar,.at-slices,.at-scopebar) { flex:none; margin:0; }
+			.at-taskcenter > .at-scopebar { flex:none; margin:0; }
 			.at-centerbar { display:flex; align-items:center; gap:10px; min-width:0; }
 			.at-centerbar .at-mapbar { margin:0; flex:none; }
 			.at-centerbar .at-mode { white-space:nowrap; }
@@ -1802,7 +1807,7 @@ window.__ModuleLoader__.load({
 				.at-centerbar .at-mapbar { flex:1; }
 				.at-centerbar .at-mode button { padding-inline:7px; }
 				.at-slicepicker { display:block; min-height:32px; padding-inline:6px; background:var(--dsw-alias-bg-layer-1); font-size:12px; }
-				.at-taskcenter > .at-slices,.at-centerbar .at-mapbar > [role=status] { display:none; }
+				.at-task-tools > .at-slices,.at-centerbar .at-mapbar > [role=status] { display:none; }
 			}
 			.at-scopebar,.at-slices,.at-rowlinks,.at-taskroles { display:flex; align-items:center; flex-wrap:wrap; gap:6px; color:var(--dsw-alias-label-secondary); }
 			.at-scopebar { justify-content:space-between; gap:6px; margin-bottom:10px; padding:6px 10px; font-size:12px; background:var(--at-wash); border-radius:var(--dsw-radius-md); overflow-wrap:anywhere; }
@@ -2180,8 +2185,6 @@ window.__ModuleLoader__.load({
 			.at-agentmore { flex: 0 0 auto; width: 34px; padding: 0 6px 0 0; border: 0; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-tertiary); font: inherit; font-size: 13px; cursor: pointer; }
 			.at-agentmore:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
 			.at-teampulse { width:100%; margin:4px 0 10px; padding:10px 12px; border:1px solid var(--dsw-alias-border-l2); border-radius:var(--at-corner); box-shadow:var(--at-lift); background:linear-gradient(var(--at-surface),var(--dsw-alias-bg-layer-1) 64px); }
-			.at-teampulsehead { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin-bottom:6px; }
-			.at-teampulsetitle { font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-primary); }
 			.at-teampulsecount { display:flex; flex-wrap:wrap; gap:4px 10px; margin-inline-end:auto; font-size:12px; color:var(--at-ink); }
 			.at-teampulselist { display: flex; flex-direction: column; gap: 4px; }
 			.at-teampulserow { display:flex; align-items:center; gap:10px; }
@@ -2628,7 +2631,11 @@ window.__ModuleLoader__.load({
 			@container (max-width:42rem) { .at-sky-ranks :is(th,td) { padding:8px 6px; } .at-sky-ranks meter { display:none; } .at-sky-views .at-btn span { display:none; } }
 			.at-collab-lane h3 { display:flex; align-items:center; gap:7px; margin:0; padding:4px; font-size:13px; }
 			.at-collab-lane > small { padding:4px; color:var(--dsw-alias-label-caption); }
-			.at-collab-lane .at-collab-issue { background:var(--dsw-alias-bg-base); }
+			.at-collab-lane .at-collab-issue { container-type:inline-size; background:var(--dsw-alias-bg-base); }
+			@container (max-width:15rem) {
+				.at-collab .at-collab-head .at-btn.at-collab-accent { min-width:24px; padding:4px; }
+				.at-collab .at-collab-head .at-btn.at-collab-accent span { display:none; }
+			}
 			.at-collab-head { display:flex; align-items:flex-start; gap:1px; min-width:0; }
 			.at-collab-head strong { flex:1; min-width:0; padding:2px 0; overflow-wrap:anywhere; }
 			.at-collab .at-collab-head .at-icon-action { padding:4px; min-width:24px; min-height:24px; }
@@ -2647,9 +2654,10 @@ window.__ModuleLoader__.load({
 			.at-collab .at-pr-merge { background:#16803f; }
 			.at-collab :is(.at-collab-primary,.at-pr-merge):enabled:hover { filter:brightness(.93); color:white; background:var(--blue); }
 			.at-collab .at-collab-accent,.at-collab .at-btn[aria-expanded=true] { color:var(--blue); background:var(--wash); border-color:color-mix(in srgb,var(--blue) 26%,transparent); }
-			.at-collab-tools {
+			.at-workbar {
 				--sky:#74ebdc; --glass:#ffffff12; --muted:#cad8ed; --ink:#fff; --edge:#bbdafe38;
-				gap:8px; padding:11px 13px; color:var(--ink); border-radius:13px;
+				display:flex; align-items:center; flex-wrap:wrap; flex:none; min-width:0; box-sizing:border-box;
+				gap:8px; padding:10px 13px; color:var(--ink); border-radius:13px; font-size:13px; line-height:1.5;
 				background:radial-gradient(ellipse at 6% 110%,#14557888,transparent 49%),
 					radial-gradient(circle at 91% 0,#5049ae60,transparent 27%),radial-gradient(#bdd6ff1c .7px,transparent 1px) 0 0 / 12px 12px,
 					linear-gradient(110deg,#0b1b34,#152c50 60%,#172041);
@@ -2686,7 +2694,8 @@ window.__ModuleLoader__.load({
 				.at-collab .at-collab-tools .at-collab-group .at-btn { padding-inline:5px; }
 			}
 			@container (max-width:28rem) {
-				.at-collab-tools .at-collab-search { order:4; flex-basis:100%; max-width:none; }
+				.at-collab-tools .at-collab-group { flex-basis:100%; }
+				.at-collab-tools .at-collab-search { order:5; max-width:none; }
 				.at-collab-tools .at-collab-search+.at-collab-actions { margin-inline-start:auto; }
 			}
 			.at-collab form.at-collab-actions input,.at-proposal textarea { flex:1 1 11rem; }
@@ -2742,8 +2751,6 @@ window.__ModuleLoader__.load({
 			.at-collab small.at-pr-error { color:color-mix(in srgb,#df3541 80%,var(--ink)); }
 			.at-collab-issue .at-btn { padding:2px 7px; min-height:25px; }
 			[role=dialog].at-workbench-dialog.at-pr-dialog { width:min(60rem,100%); }
-			[role=dialog].at-workbench-dialog.at-collab-wide { width:min(74rem,100%); }
-			.at-collab-wide .at-collab-lane:not(:has(article)) { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; }
 			.at-pr { padding:0; gap:12px; container-type:inline-size; }
 			.at-pr-bar { padding-bottom:2px; }
 			.at-pr-bar .at-pr-tabs { margin-inline-end:auto; }
@@ -3241,6 +3248,85 @@ window.__ModuleLoader__.load({
 			@container at-detail (max-width: 420px) {
 				.at-rh { flex-basis: 100%; }
 				.at-rhead { flex-wrap: wrap; }
+			}
+			.at-workbar > * { min-width:0; max-width:100%; }
+			.at-workbar-id { display:flex; align-items:center; gap:9px; font-size:14px; letter-spacing:.025em; }
+			.at-workbar-id svg { color:var(--sky); filter:drop-shadow(0 0 5px #74ebdc55); flex:none; }
+			.at-workbar-id small { display:block; font-size:11px; font-variant-numeric:tabular-nums; color:var(--muted); }
+			.at-workbar :is(.at-qmeta,.at-peoplecount,.at-modalmeta,.at-panetitle,.at-field,.at-field>span,.at-mapbar,.at-memberviewid span,.at-teampulsecount,.at-centerinput>svg) { color:var(--muted); }
+			.at-workbar .at-panetitle { color:var(--ink); font-size:14px; }
+			.at-workbar .at-qmeta>span:first-child { color:var(--muted); }
+			.at-workbar .at-message-find [aria-live] { font-size:11px; font-variant-numeric:tabular-nums; color:var(--sky); white-space:nowrap; }
+			.at-workbar .at-mode { background:#050e2338; border:1px solid #d0eaff14; border-radius:9px; }
+			.at-workbar :is(.at-btn,.at-mode button,.at-slices button,.at-tasklink,.at-pr-tabs button),
+			.at-workbar.at-roster-tools button { background:var(--glass); border:1px solid #d3edff16; color:#edf5ff; font-size:12px; font-weight:500; min-height:29px; border-radius:7px; box-shadow:none; }
+			.at-workbar .at-mode button { background:transparent; border-color:transparent; }
+			.at-workbar .at-teampulsecount .at-tasklink { padding-inline:8px; }
+			.at-workbar :is(.at-mode button,.at-slices button,.at-tasklink,.at-btn):enabled:hover,.at-workbar.at-roster-tools button:hover {
+				color:#fff; background:#afdfff33; border-color:#b6edff52;
+			}
+			.at-workbar :is(.at-mode,.at-slices) button[aria-pressed=true]:is(:enabled,:disabled,:hover),
+			.at-pr .at-workbar .at-pr-tabs button[aria-pressed=true],.at-workbar.at-roster-tools button:last-child,.at-workbar .at-btn.at-btn-accent {
+				background:#baf5ed; color:#10364c; box-shadow:inset 0 1px 0 #ffffff55; border-radius:7px; font-weight:600;
+			}
+			.at-workbar .at-mode button[aria-pressed=true] svg { color:inherit; }
+			.at-workbar .at-btn.at-btn-danger { color:#ffbeb9; }
+			.at-workbar .at-slices button:disabled { background:#ffffff08; color:#aebfd8; }
+			.at-workbar .at-slices button span { background:#869db42b; }
+			.at-workbar button:focus-visible { outline:2px solid var(--sky); outline-offset:2px; }
+			.at-workbar .at-boardbar { background:transparent; color:var(--muted); margin:0; padding:0; border:0; }
+			.at-workbar .at-filterchip { color:var(--muted); }
+			.at-workbar-query { flex:1 1 10rem; display:flex; align-items:center; min-height:32px; gap:6px; padding-inline:9px; }
+			.at-workbar-query,.at-workbar :is(select,.at-roster-search,.at-centerinput input) {
+				background:var(--glass); border:1px solid var(--edge); border-radius:8px; color:#fff; font-size:13px; box-shadow:none;
+			}
+			.at-workbar-query input[data-at-control] { flex:1; min-height:28px; background:none; border:none; box-shadow:none; padding:0; }
+			.at-workbar :is(input,select)[data-at-control] { color-scheme:dark; color:#fff; caret-color:var(--sky); }
+			.at-workbar input[data-at-control]::placeholder { color:#c3d0e7; opacity:1; }
+			.at-workbar-query:focus-within,.at-workbar :is(.at-roster-search,.at-centerinput input,select):focus {
+				border-color:var(--sky); box-shadow:0 0 0 2px #77f0db29;
+			}
+			.at-workbar .at-workbar-icon { padding:5px; width:30px; }
+			.at-workbar.at-task-tools { flex-direction:column; align-items:stretch; }
+			.at-workbar.at-memberviewhead,.at-workbar.at-inboxnav,.at-workbar.at-teampulsehead { margin:10px clamp(10px,1.8cqi,18px) 0; border:0; }
+			.at-workbar.at-overview-toolbar,.at-workbar.at-board-tools { margin-bottom:10px; }
+			.at-discussion .at-workbar { justify-content:space-between; }
+			.at-discussion .at-collab-compose { position:sticky; bottom:0; background:var(--dsw-alias-bg-base); }
+			.at-workbar.at-inboxnav .at-slices { flex:1; }
+			.at-message-find { display:flex; align-items:center; gap:4px; flex:1 1 16rem; max-width:32rem; min-width:0; margin-inline-start:auto; }
+			.at-message-find .at-workbar-query { flex:1; min-width:0; }
+			.at-message-find .at-workbar-icon { flex:none; }
+			.at-workbar.at-roster-tools h2 { display:flex; gap:6px; align-items:center; }
+			.at-workbar.at-roster-tools h2 svg { color:var(--sky); }
+			.at-workbar.at-tcpick .at-field { display:flex; flex:1 1 11rem; flex-direction:row; align-items:center; margin:0; }
+			.at-workbar.at-tcpick .at-field>span { display:none; }
+			.at-workbar.at-tcpick select { flex:1; }
+			.at-workbar.at-pr-bar { padding:8px 12px; border:0; }
+			.at-pr .at-workbar .at-pr-tabs button { color:#edf5ff; }
+			.at-pr .at-workbar .at-pr-tabs button:hover { background:var(--glass); }
+			.at-pr .at-workbar :is(.at-pr-ok,.at-pr-stats b:first-child) { color:#84f3cf; }
+			.at-pr .at-workbar :is(.at-pr-error,.at-pr-stats b:last-child) { color:#ffbeba; }
+			.at-workbar .at-sky-id .at-mode { margin-bottom:2px; }
+			.at-workbar .at-hub-switch button { padding-inline:8px; min-height:23px; white-space:nowrap; }
+			.at-workbar .at-target { padding:3px 7px; max-width:100%; }
+			.at-workbar .at-target .at-btn,.at-send-target { max-width:min(23ch,100%); min-width:0; }
+			.at-workbar .at-target .at-btn span,.at-send-target span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+			.at-send-target { color:var(--blue); padding-inline:6px; font-size:12px; }
+			.at-connection-line { padding:8px; background:var(--wash); border:1px solid var(--edge); border-radius:10px; }
+			.at-collab .at-connection-line>input[data-at-control]:first-child { flex-grow:2; }
+			.at-root .at-workbar.at-collab-tools { position:sticky; top:0; z-index:2; }
+			.at-navrow.at-on,.at-prow.at-on { background:color-mix(in srgb,#518df9 10%,var(--dsw-alias-bg-layer-1)); }
+			.at-left .at-brand>svg { color:#8ff9e3; background:linear-gradient(145deg,#0d2348,#146081); }
+			@container at-center (max-width:42rem) {
+				.at-workbar { gap:6px; padding:8px; border-radius:10px; }
+				.at-workbar.at-inboxnav .at-workbar-id,.at-overview-toolbar .at-workbar-id { display:none; }
+				.at-workbar.at-teampulsehead .at-teampulsecount { gap:4px; }
+				.at-workbar .at-message-find { flex-basis:12rem; max-width:none; }
+				.at-workbar.at-teampulsehead .at-teamquiet { display:none; }
+				.at-workbar.at-collab-tools .at-target:has(>b:only-child) { display:none; }
+				.at-workbar .at-hub-switch button { padding-inline:5px; }
+				.at-workbar.at-collab-tools .at-sky-id { margin:0; gap:6px; }
+				.at-collab-compose .at-send-target { display:none; }
 			}
 			@media (pointer:coarse) {
 				[data-at-control]:is(input,textarea,select):not([data-at-control=toggle]) { font-size:16px; }
@@ -3968,8 +4054,16 @@ window.__ModuleLoader__.load({
 					}) : h('p',null,t('slotsEmpty'))) : null);
 		}
 
+		// Each page supplies its own controls. Layout, identity and keyboard focus
+		// share the same surface, including when the host changes its theme.
+		function workbar({className, label, icon, title, meta, ...attrs},...controls) {
+			if (icon) controls.unshift(h('div',{className:'at-workbar-id'},h(Ico,{name:icon,size:20}),
+				h('div',null,h('strong',null,title || label),meta && h('small',null,meta))));
+			return h('div',{role:'group','aria-label':label,className:cx('at-workbar',className),...attrs},...controls);
+		}
+
 		function WorkspaceTabs({t,team=false,active,onSelect,count,collaboration=false}) {
-			const tabs = team ? TEAM_TABS : PROJECT_TABS;
+			const tabs = team ? TEAM_TABS : projectTabs(collaboration);
 			const keyDown = event=>{
 				const index = tabs.findIndex(([id])=>id===active);
 				const next = {Home:0,End:tabs.length-1,ArrowRight:(index+1)%tabs.length,ArrowLeft:(index+tabs.length-1)%tabs.length}[event.key];
@@ -3983,7 +4077,7 @@ window.__ModuleLoader__.load({
 				tabs.map(([id,label,icon])=>h('button',{key:id,type:'button',role:'tab',className:cx('at-tab',active===id && 'at-on'),
 					id:'at-tab-'+id,'aria-controls':'at-panel-'+id,'aria-selected':active===id,tabIndex:active===id?0:-1,
 					[team?'data-section':'data-tab']:id,onClick:()=>onSelect(id)},
-					h(Ico,{name:id==='center' && collaboration?'skynet':icon}),t(id==='center' && collaboration ? 'collaborationBoard' : label),
+					h(Ico,{name:icon}),t(label),
 					id==='board'?h('span',{className:'at-tabcount'},count):null)));
 		}
 
@@ -4071,13 +4165,23 @@ window.__ModuleLoader__.load({
 					})));
 		}
 
-		function CollaborationPane({ t, projectId, hosted, onClose, onProject, onTask }) {
+		function CollaborationPane({ t, projectId, hosted:hasHub, onProject, onTask }) {
+			const [visiting,setVisiting]=React.useState(!hasHub);
+			const hosted=hasHub && !visiting;
+			const savedDrafts=React.useRef(new Map());
+			const clearRemoteDraft=()=>{
+				savedDrafts.current.delete(true);
+				if (hosted) return;
+				setDraft(''); setScopeDraft(''); setParent(null); setContributor(''); setFilter('');
+				setDetail(null); setReviewDraft(''); setPanel(''); setJoinAnother(false); setAddress(''); setJoinCode('');
+			};
 			const [info, setInfo] = React.useState(null);
 			const [peer, setPeer] = React.useState(null);
 			const [draft, setDraft] = React.useState('');
 			const [scopeDraft, setScopeDraft] = React.useState('');
 			const [parent, setParent] = React.useState(null);
 			const [invite, setInvite] = React.useState('');
+			const [joinCode,setJoinCode] = React.useState('');
 			const [address, setAddress] = React.useState('');
 			const [joinAnother, setJoinAnother] = React.useState(false);
 			const [unreachable,setUnreachable] = React.useState(false);
@@ -4111,22 +4215,30 @@ window.__ModuleLoader__.load({
 			React.useEffect(()=>{ if(!expires)return; const timer=setTimeout(()=>setInvite(''),Math.max(0,expires-Date.now())); return ()=>clearTimeout(timer); },[expires]);
 			const field = (value, change, hint, type='text') => inputControl({type, value, onChange:e=>change(e.target.value), 'aria-label':hint, placeholder:hint});
 			const call = async (action, body={}) => {
+				const pin = action.startsWith('peer.') && action!=='peer.join' && action!=='peer.connection' ? peer?.centerId : undefined;
 				const res = await fetch('/ai-team/api/collaboration', {
-					method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({action, projectId, ...body}),
+					method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({action, projectId, centerId:pin,...body}),
 				});
 				const result = await res.json();
-				if (!res.ok) throw new Error(result.error?.message || t('loadFail'));
+				if (!res.ok) throw Object.assign(new Error(result.error?.message || t('loadFail')), {status:res.status});
 				return result;
+			};
+			const syncFailed=error=>{
+				if (!hosted && error.status===401) {
+					setPeer(null); clearRemoteDraft(); setNotice(error.message);
+				}
+				setUnreachable(true);
 			};
 			const reload = async () => {
 				const value = await call('info').catch(error=>{setUnreachable(true);throw error;});
 				setInfo(value);
 				setListen(previous=>value.center?.url ? new URL(value.center.url).hostname :
 					value.addresses.includes(previous) ? previous : value.addresses.find(item=>/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(item)) || value.addresses[0]);
-				if (!hosted) {
-					const connection = await call('peer.connection');
-					setPeer(previous=>previous?.address === connection.address ? {...previous,...connection} : connection);
-					if (connection.connected) setPeer(await call('peer.status').catch(error=>{setUnreachable(true);throw error;}));
+				const connection = await call('peer.connection');
+				if (peer?.centerId && connection.centerId!==peer.centerId) clearRemoteDraft();
+				setPeer(previous=>previous?.centerId === connection.centerId && previous?.address === connection.address ? {...previous,...connection} : connection);
+				if (!hosted && connection.connected) {
+					setPeer(await call('peer.status',{centerId:connection.centerId}).catch(error=>{syncFailed(error);throw error;}));
 				}
 				setUnreachable(false);
 			};
@@ -4136,10 +4248,10 @@ window.__ModuleLoader__.load({
 				setBusy(true);
 				setNotice('');
 				try { await work(); if (refresh) await reload(); }
-				catch (error) { setNotice(error.message); }
+				catch (error) { if (error.status===401) syncFailed(error); setNotice(error.message); }
 				finally { guard.current = false; setBusy(false); }
 			};
-			React.useEffect(()=>{ setInvite(''); setPublicSettings(null); void run(reload,false); }, [projectId]);
+			React.useEffect(()=>{ void run(reload,false); }, [projectId,hosted]);
 			React.useEffect(()=>{
 				if (!hosted && !peer?.connected) return;
 				let pending=false, retired=false;
@@ -4149,18 +4261,18 @@ window.__ModuleLoader__.load({
 					try {
 						const current=await call(hosted?'info':'peer.status');
 						if (!retired && !guard.current) { (hosted ? setInfo : setPeer)(current); setUnreachable(false); }
-					} catch { if(!retired && !guard.current) setUnreachable(true); }
+					} catch (error) { if(!retired && !guard.current) syncFailed(error); }
 					finally { pending=false; }
 				};
 				const timer=setInterval(update,hosted?6000:peer?.approved?30000:7000);
 				document.addEventListener('visibilitychange',update);
 				return ()=>{retired=true; clearInterval(timer); document.removeEventListener('visibilitychange',update);};
-			},[projectId,hosted,peer?.connected,peer?.approved,peer?.address,busy]);
+			},[projectId,hosted,peer?.connected,peer?.approved,peer?.address,peer?.centerId,busy]);
 			const issueText = draft.trim().split('\n');
 			const create = () => run(async ()=>{
 				setPublishing(true);
 				try {
-					const item=await call('issue',{description:draft.trim(),assist,
+					const item=await call(hosted?'issue':'peer.issue',{description:draft.trim(),assist,
 						parentId:parent?.id,scope:scopeDraft.split('\n').map(value=>value.trim()).filter(Boolean)});
 					setNotice('#'+item.number+' · '+(item.assisted ? label('已整理并发布','Drafted and published') : label('已按原文发布','Published as written')));
 					setDraft(''); setScopeDraft(''); setParent(null); setFilter(''); setContributor(''); setView('board');
@@ -4181,6 +4293,15 @@ window.__ModuleLoader__.load({
 			const [filter,setFilter] = React.useState('');
 			const [view,setView] = React.useState('board');
 			const [contributor,setContributor] = React.useState('');
+			const switchSide=next=>{
+				if (guard.current || next===visiting) return;
+				savedDrafts.current.set(visiting,{draft,scopeDraft,parent});
+				const restore=savedDrafts.current.get(next);
+				setDraft(restore?.draft || ''); setScopeDraft(restore?.scopeDraft || ''); setParent(restore?.parent || null);
+				setNotice(''); setFilter(''); setContributor(''); setPanel(''); setDetail(null);
+				setJoinCode(''); setJoinAnother(false); setAddress(''); setUnreachable(false);
+				setVisiting(next);
+			};
 			const people=(hosted?info:peer)?.people ?? [];
 			const byId=new Map(people.map(person=>[person.id,person]));
 			const selected=byId.get(contributor);
@@ -4203,8 +4324,8 @@ window.__ModuleLoader__.load({
 			const row = (item, remote) => {
 				const job = peer?.jobs?.find(entry=>entry.taskId===item.id && entry.attemptId===item.attemptId);
 				const parentIssue = (remote ? peer?.issues : info?.issues)?.find(entry=>entry.id===item.parentId);
-				const mine = remote && item.assigneeId===peer?.memberId;
-				const claimable = remote && (item.status==='pending' && !item.assigneeId || item.status==='in_progress' && mine);
+				const mine = remote && !!item.assigneeId && item.assigneeId===peer?.memberId;
+				const claimable = remote && !unreachable && (item.status==='pending' && !item.assigneeId || item.status==='in_progress' && mine);
 				const pr = item.pr;
 				const heading = '#'+item.number+' '+item.title;
 				const executor=byId.get(item.assigneeId);
@@ -4212,18 +4333,19 @@ window.__ModuleLoader__.load({
 				if (related && !related.has(item.id)) return null;
 				if (match && ![heading,item.body,item.summary,pr?.commit,name,...(item.scope??[])].some(s=>s && match.test(s))) return null;
 				const list=view==='list';
-				const text=item.body!==item.title && h('div',{className:'at-collab-copy'},highlight(item.body));
+				const body=item.body?.startsWith(item.title+'\n') ? item.body.slice(item.title.length).trimStart() : item.body;
+				const text=body && body!==item.title && h('div',{className:'at-collab-copy'},highlight(body));
 				const description=h(React.Fragment,null,
 					item.direct ? h('small',null,label('主动提出的改进','Proposed improvement')) : null,
 					parentIssue ? h('small',null,label('子问题 · #','Sub-issue · #')+parentIssue.number) : null,
 					text,item.scope?.length ? h('div',{className:'at-collab-actions'},item.scope.map(path=>h('code',{key:path,className:'at-path'},highlight(path)))):null);
-				return h('article',{key:item.id,className:'at-collab-issue'},
+				return h('article',{key:item.id,className:'at-collab-issue','data-issue':item.number},
 					h('div',{className:'at-collab-head'},h('strong',null,highlight(heading)),
 						claimable && button(job?label('继续团队任务','Continue team task'):label('领取并交给本机团队','Claim for local team'),
 							()=>run(async()=>{const result=await call('peer.claim',{taskId:item.id}); await onProject(result.projectId,false);},false),
 							false,'users','at-collab-accent',undefined,job?label('继续','Resume'):label('领取','Claim')),
-						!remote && button(label('讨论与记录','Discussion and history'),()=>onTask(item.id),false,'chat','at-icon-action'),
-						!remote && !item.parentId && button(label('添加子问题','Add sub-issue'),e=>{setParent(item); e.currentTarget.closest('.at-collab').querySelector('textarea')?.focus();},false,'plus','at-icon-action'),
+						button(label('讨论与记录','Discussion and history'),()=>remote?showDiscussion(item):onTask(item.id),false,'chat','at-icon-action'),
+						!item.parentId && button(label('添加子问题','Add sub-issue'),e=>{setParent(item); e.currentTarget.closest('.at-collab').querySelector('textarea')?.focus();},false,'plus','at-icon-action'),
 						(!remote || mine) && item.status==='in_progress' && button(label('退回待领','Return for claim'),()=>run(()=>call(remote?'peer.return':'return',{taskId:item.id})),false,'undo','at-icon-action')),
 					list || name ? h('div',{className:'at-collab-actions at-issue-meta'},
 						list && h(Tag,{tone:item.status==='done'?'success':'neutral'},issueStatus[item.status]),
@@ -4289,8 +4411,11 @@ window.__ModuleLoader__.load({
 			});
 			const devices = center?.devices.filter(d=>!d.revokedAt && (!d.expiresAt || d.expiresAt>Date.now())) ?? [];
 			const waiting = devices.filter(d=>!d.memberId);
-			const toolbar = (id, icon, name, compact=false) => h('button',{type:'button',className:cx('at-btn',compact&&'at-icon-action'),'aria-expanded':panel===id,
-				title:name,'aria-label':name,disabled:busy,onClick:()=>setPanel(panel===id?'':id)},compact?h(Ico,{name:icon,size:16}):withIco(icon,name));
+			const toolbar = (id, icon, name, compact=false,hint=name) => h('button',{type:'button',className:cx('at-btn',compact&&'at-icon-action'),'aria-expanded':panel===id,
+				title:hint,'aria-label':name,disabled:busy,onClick:()=>{
+					if(id==='connection'){setAddress(peer.address); setJoinCode(''); setJoinAnother(false);}
+					setPanel(panel===id?'':id);
+				}},compact?h(Ico,{name:icon,size:16}):withIco(icon,name),id==='connection' && h(Ico,{name:'down',size:12}));
 			const issueInvite=()=>run(async()=>{
 				const token=await call('invite');
 				setInvite(token.code+'.'+token.fingerprint);
@@ -4317,11 +4442,31 @@ window.__ModuleLoader__.load({
 				: button(label('开启局域网','Start on LAN'),()=>run(()=>call('start',{host:listen})),!listen,'power');
 			const joining = !peer?.connected || joinAnother;
 			const connect = () => run(async()=>{
-				setPeer(await call(joining?'peer.join':'peer.address',joining ? {address,code:invite} : {address}));
-				setUnreachable(false);
-				setAddress(''); setInvite(''); setJoinAnother(false);
+				const target=await call(joining?'peer.join':'peer.address',joining ? {address,code:joinCode} : {address});
+				if (target.centerId!==peer?.centerId) clearRemoteDraft();
+				setPeer(target); setUnreachable(false); setPanel('');
+				setAddress(''); setJoinCode(''); setJoinAnother(false);
 			},false);
-			const canConnect = address.trim() && (!joining || invite.trim());
+			const canConnect = address.trim() && (joining ? joinCode.trim() : address.trim()!==peer?.address);
+			const showDiscussion=(task,body)=>run(async()=>{
+				if (body) await call('peer.comment',{taskId:task.id,body});
+				if (!detail || body) setReviewDraft('');
+				const entries=await call('peer.comments',{taskId:task.id});
+				setDetail({task,entries:entries.map(message=>({...message,
+					author:personName(byId.get(message.authorId) || {id:message.authorId,name:message.author || label('协作者','Contributor')}),
+					actorKind:message.authorId==='mem_human'?'human':'agent',
+				}))});
+			},false);
+			const discussionDialog=({task,entries})=>h(Modal,{open:true,title:'#'+task.number+' '+task.title,
+				className:'at-workbench-dialog',contentClassName:'at-dialog-content',closeLabel:t('close'),onClose:()=>{if(!busy)setDetail(null);}},
+				h('section',{className:'at-collab at-discussion'},
+					workbar({label:label('讨论与记录','Discussion and history'),icon:'chat',meta:destination},
+						button(t('refresh'),()=>showDiscussion(task),false,'sync','at-icon-action')),
+					h(MessageBody,{t,text:task.body}),threadMessages(t,entries),
+					notice && h('div',{role:'status',className:'at-banner'},notice),
+					h('form',{className:'at-collab-form at-collab-compose',onSubmit:e=>{e.preventDefault(); if(reviewDraft.trim())void showDiscussion(task,reviewDraft.trim());}},
+						areaControl({rows:1,value:reviewDraft,disabled:busy,'aria-label':label('回复问题','Reply'),placeholder:label('回复问题…','Reply…'),onChange:e=>setReviewDraft(e.target.value)}),
+						h('button',{type:'submit',className:'at-btn at-collab-primary',disabled:busy||!reviewDraft.trim()},withIco('chat',t('send'))))));
 			const reviewDialog=()=>{
 				const {task,comparison,remote}=detail;
 				const pr=task.pr;
@@ -4344,7 +4489,7 @@ window.__ModuleLoader__.load({
 				return h(Modal,{open:true,title:`PR · #${task.number} ${task.title}`,closeLabel:t('close'),onClose:()=>{if(!busy)setDetail(null);},
 					className:'at-workbench-dialog at-pr-dialog',contentClassName:'at-dialog-content'},
 					h('section',{className:'at-collab at-pr'},
-						h('div',{className:'at-collab-title at-pr-bar'},
+						workbar({className:'at-collab-title at-pr-bar',label:'PR · #'+task.number},
 							h('div',{className:'at-pr-tabs'},
 								choose(true,label('概览','Overview'),'chat'),choose(false,label('文件变更','Files changed')+' '+files.length,'file')),
 							h('div',{className:'at-collab-actions'},h(Tag,{tone:passed?'success':'neutral'},status),
@@ -4379,21 +4524,32 @@ window.__ModuleLoader__.load({
 				!peer?.connected?label('加入项目或在本机发起','Join or host a project'):
 				peer.approved?(peer.role==='reviewer'?label('已连接 · 可评审','Connected · Reviewer'):label('已连接 · 可领取','Connected · Contributor')):
 					peer.id?label('等待发起人批准','Waiting for approval'):label('正在核对授权…','Checking access…');
-			const identity=h('div',{className:'at-sky-id',role:'status',key:state},h(Ico,{name:'skynet',size:32}),
-				h('div',null,h('b',null,label('本机 · ','Local · ')+role),h('small',null,connectionText)));
-			const skyBar={className:'at-collab-title at-collab-tools','data-state':state,'aria-busy':busy};
-			const content = h('section',{className:'at-collab'},
-				notice && !detail ? h('div',{role:'status',className:'at-banner'},notice) : null,
-				hosted ? h(React.Fragment,null,
-					h('div',skyBar,identity,
+			const ready=hosted || peer?.approved;
+			const destination=hosted?label('本机枢纽','Local hub'):peer?.name || peer?.address;
+			const identity=h('div',{className:'at-sky-id',role:'status'},h(Ico,{name:'skynet',size:30}),
+				h('div',null,hasHub ? h('div',{className:'at-mode at-hub-switch',role:'group','aria-label':label('当前身份','Active role')},
+					[false,true].map(remote=>h('button',{type:'button',key:String(remote),'aria-pressed':visiting===remote,
+						disabled:busy,'data-side':remote?'peer':'hub',onClick:()=>switchSide(remote),
+						title:remote?label('加入或查看对方枢纽，本机枢纽继续运行','Visit a hub without stopping yours'):label('管理本机枢纽','Manage local hub')},
+						remote?label('参与者','Participant'):label('中心枢纽','Hub'))))
+					: h('b',null,label('本机 · ','Local · ')+role),h('small',null,connectionText)));
+			const activeTab=hasHub?'center':'sky';
+			return h('section',{className:'at-collab',role:'tabpanel',id:'at-panel-'+activeTab,'aria-labelledby':'at-tab-'+activeTab},
+				workbar({className:'at-collab-title at-collab-tools',label:title+' · '+role,'data-state':state,'aria-busy':busy},identity,
+					hosted ?
 						h('div',{className:'at-collab-group',role:'group','aria-label':label('连接与授权','Connections and access')},
 							toolbar('lan','flow',center?.url ? label('局域网 · 已开启','LAN · On') : label('局域网 · 已关闭','LAN · Off')),
 							toolbar('public','cloud',center?.publicUrl ? label('临时公网 · 已开启','Temporary internet access · On') : label('临时公网 · 已关闭','Temporary internet access · Off')),
-							toolbar('people','users',label('设备授权','Devices')+(waiting.length?' · '+waiting.length+label(' 待批',' pending'):''))),
-						views,search,
+							toolbar('people','users',label('设备授权','Devices')+(waiting.length?' · '+waiting.length+label(' 待批',' pending'):''))) :
+						h('div',{className:'at-collab-group at-target'},
+							peer?.connected ? toolbar('connection','flow',destination,false,label('更换枢纽地址','Change hub address')+' · '+peer.address) : h('b',null,label('加入同事的项目','Join a project')),
+							!hasHub && peer?.connected && toolbar('host','folderPlus',label('在本机发起协作','Host a project'))),
+					ready && views,ready && search,
 						h('div',{className:'at-collab-actions'},
 							button(t('refresh'),()=>run(reload,false),false,'sync','at-icon-action'),
-							button(label('邀请同事','Invite'),()=>panel==='invite'?setPanel(''):invite?setPanel('invite'):issueInvite(),!local&&!internet,'userPlus','at-collab-accent'))),
+							hosted && button(label('邀请同事','Invite'),()=>panel==='invite'?setPanel(''):invite?setPanel('invite'):issueInvite(),!local&&!internet,'userPlus','at-collab-accent'))),
+				notice && !detail ? h('div',{role:'status',className:'at-banner'},notice) : null,
+				hosted ? h(React.Fragment,null,
 					panel==='lan' ? h('div',{className:'at-collab-panel at-network-line'},
 						local || addressPicker,
 						h('small',null,label('仅限可信网络 · 关闭后可切换网卡','Trusted LAN only · Stop to change adapter')),lanControl) : null,
@@ -4421,55 +4577,50 @@ window.__ModuleLoader__.load({
 						h('div',{className:'at-collab-title'},h('strong',null,waiting.length?label('新设备申请加入','New requests'):label('已授权设备','Approved devices')),
 							waiting.length ? h('details',null,h('summary',null,label('默认长期有效','No expiry by default')),field(expiry,setExpiry,label('可选到期时间','Optional expiration'),'datetime-local')) : null),
 						waiting.map(device),panel==='people' ? devices.filter(d=>d.memberId).map(device) : null,
-						!devices.length ? h('small',null,label('点击「邀请同事」发出第一份邀请。','Invite your first collaborator.')) : null) : null,
-					h('form',{className:'at-collab-form at-collab-compose',onSubmit:e=>{e.preventDefault(); if(draft.trim()&&!busy) void create();}},
-						parent ? button(label(`取消关联 #${parent.number}`,`Unlink #${parent.number}`),()=>setParent(null)) : null,
-						areaControl({value:draft,disabled:publishing,onChange:e=>setDraft(e.target.value),rows:1,maxLength:6000,
-							onKeyDown:e=>{if(!e.nativeEvent.isComposing && e.key==='Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); e.currentTarget.form.requestSubmit(); }},
-							placeholder:label('描述要解决的问题…','Describe the problem or desired outcome')}),
-						h('div',{className:'at-collab-actions'},
-							button(label('AI 整理','AI assist')+' · '+(assist?label('开','On'):label('关','Off')),()=>setAssist(!assist),false,'spark',assist?'at-collab-accent':'',
-								assist?label('AI 整理已开 · 发布时由默认模型整理标题和验收建议','AI on · Uses your model at publish time'):label('AI 整理已关 · 保留原文，不调用模型','AI off · Original text only')),
-							toolbar('scope','folder',label('限制修改范围','Limit changed paths')+(scopeDraft.trim()?' ✓':''),!scopeDraft.trim()),
-							h('button',{type:'submit',className:'at-btn at-collab-primary',title:label('发布问题（Ctrl / ⌘ + Enter）','Publish issue (Ctrl / ⌘ + Enter)'),disabled:busy||!draft.trim()},
-								withIco('plus',publishing?label('发布中…','Publishing…'):label('发布问题','Publish issue')))),
-						panel==='scope' ? areaControl({value:scopeDraft,rows:2,onChange:e=>setScopeDraft(e.target.value),
-							placeholder:label('仓库相对路径，每行一个文件或目录','One repository-relative path per line')}) : null),
-					board(info?.issues ?? [],false),
-					info?.head ? h('details',null,h('summary',null,label('从当前集成分支发布版本','Tag current integration head')),
-						h('div',{className:'at-collab-actions'},h('code',null,info.head.slice(0,12)),
-							field(version,setVersion,'v1.0.0'),button(label('创建版本标签','Create tag'),()=>run(async()=>{
-								const published=await call('release',{name:version,commit:info.head}); setNotice(`${published.name} · ${published.commit.slice(0,12)}`); setVersion('');
-							},false),!version.trim()))) : null)
-				: h(React.Fragment,null,
-					h('div',skyBar,identity,
-						peer?.connected ? h('div',null,h('b',null,peer.name),h('div',{className:'at-collab-copy'},peer.address)):
-							h('b',null,label('加入同事的项目','Join a project')),
-						peer?.approved && views,peer?.approved && search,h('div',{className:'at-collab-actions'},button(t('refresh'),()=>run(reload,false),false,'sync','at-icon-action'))),
-					h('form',{className:'at-collab-actions',onSubmit:e=>{e.preventDefault(); if (canConnect) void connect();}},
+						!devices.length ? h('small',null,label('点击「邀请同事」发出第一份邀请。','Invite your first collaborator.')) : null) : null) : h(React.Fragment,null,
+					(!peer?.connected || panel==='connection' || unreachable) &&
+					h('form',{className:'at-collab-actions at-connection-line',onSubmit:e=>{e.preventDefault(); if (canConnect) void connect();}},
 						field(address,setAddress,label('任务中心地址','Center address')),
-						joining ? field(invite,setInvite,label('邀请码','Invitation code')) : null,
+						joining ? field(joinCode,setJoinCode,label('邀请码','Invitation code')) : null,
 						h('button',{type:'submit',className:'at-btn at-collab-primary',disabled:busy||!canConnect},joining ? label('申请加入','Request access') : label('使用新地址继续','Continue at new address')),
-						peer?.connected ? button(joining ? label('返回换地址','Back to change address') : label('使用邀请码加入','Join with a code'),()=>{setJoinAnother(!joining); setAddress(''); setInvite('');}) : null),
-					peer?.approved ? h('details',null,h('summary',null,label('主动提出改进','Propose an improvement')),
-						h('div',{className:'at-collab-actions at-proposal'},
-						areaControl({value:draft,onChange:e=>setDraft(e.target.value),rows:1,
-							placeholder:label('写下一句话，说明准备做什么改进','Describe the improvement in one sentence')}),
-						button(label('交给本机团队','Start with local team'),()=>run(async()=>{
-							const result=await call('peer.propose',{title:issueText[0].slice(0,200),body:draft.trim()});
-							await onProject(result.projectId,false);
-						},false),!draft.trim(), 'users'))) : null,
-					peer?.approved ? board(peer.issues ?? [],true) : null,
-					(!peer?.approved || info?.workspace) && h('div',{className:'at-collab-panel'},
+						peer?.saved && button(label('沿用原授权','Use saved connection'),()=>run(async()=>{
+							setPeer(await call('peer.address',peer.saved)); setJoinCode(''); setAddress(''); setUnreachable(false);
+						},false),!!(address || joinCode),'flow','',peer.saved.address),
+						peer?.connected ? button(joining ? label('返回换地址','Back to change address') : label('使用邀请码加入','Join with a code'),()=>{setJoinAnother(!joining); setAddress(''); setJoinCode('');}) : null),
+					!hasHub && (!peer?.connected || panel==='host') && h('div',{className:'at-collab-panel'},
 						h('div',{className:'at-collab-title'},h('strong',null,label('在本机发起协作','Host a project')),
 							h('details',null,h('summary',null,label('选择网络','Choose network')),addressPicker),
 							button(label('创建协作项目','Create collaboration project'),()=>run(async()=>{
 								const result=await call('create-center',{host:listen}); await onProject(result.projectId,true);
 							},false),!info?.workspace || !listen,'folderPlus','at-collab-accent')),
 						h('small',null,info?.workspace?label('使用当前 Git 仓库，自动选择局域网地址。','Use this Git repository with automatic LAN selection.'):label('请先为项目选择 Git 仓库根目录。','Select a Git workspace first.')))),
-				detail ? reviewDialog() : null);
-			return onClose ? h(Modal,{open:true,title,closeLabel:t('close'),onClose,
-				className:cx('at-workbench-dialog',peer?.approved&&'at-collab-wide'),contentClassName:'at-dialog-content'},content) : content;
+				ready &&
+					h('form',{className:'at-collab-form at-collab-compose',onSubmit:e=>{e.preventDefault(); if(draft.trim()&&!busy && (hosted || !unreachable && peer?.centerId)) void create();}},
+						!hosted && h('strong',{className:'at-send-target',title:destination},withIco('flow',label('发给 ','To ')+destination)),
+						parent ? button(label(`取消关联 #${parent.number}`,`Unlink #${parent.number}`),()=>setParent(null)) : null,
+						areaControl({value:draft,disabled:publishing,'aria-label':label('描述要解决的问题','Describe the problem'),onChange:e=>setDraft(e.target.value),rows:1,maxLength:6000,
+							onKeyDown:e=>{if(!e.nativeEvent.isComposing && e.key==='Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); e.currentTarget.form.requestSubmit(); }},
+							placeholder:label('描述要解决的问题…','Describe the problem or desired outcome')}),
+						h('div',{className:'at-collab-actions'},
+							button(label('AI 整理','AI assist')+' · '+(assist?label('开','On'):label('关','Off')),()=>setAssist(!assist),false,'spark',assist?'at-collab-accent':'',
+								assist?label('AI 整理已开 · 发布时由默认模型整理标题和验收建议','AI on · Uses your model at publish time'):label('AI 整理已关 · 保留原文，不调用模型','AI off · Original text only')),
+							toolbar('scope','folder',label('限制修改范围','Limit changed paths')+(scopeDraft.trim()?' ✓':''),!scopeDraft.trim()),
+							!hosted && button(label('交给本机团队','Start with local team'),()=>run(async()=>{
+								const result=await call('peer.propose',{title:issueText[0].slice(0,200),body:draft.trim()});
+								await onProject(result.projectId,false);
+							},false),!draft.trim()||!!parent||!!scopeDraft.trim()||unreachable,'users','at-icon-action',
+								label('主动提出改进并由本机团队领取','Propose and claim for this team')),
+							h('button',{type:'submit',className:'at-btn at-collab-primary',title:label('发布问题（Ctrl / ⌘ + Enter）','Publish issue (Ctrl / ⌘ + Enter)'),disabled:busy||!draft.trim()||!hosted && (unreachable||!peer?.centerId)},
+								withIco('plus',publishing?label('发布中…','Publishing…'):hosted?label('发布问题','Publish issue'):label('发给枢纽','Send to hub')))),
+						panel==='scope' ? areaControl({value:scopeDraft,rows:2,onChange:e=>setScopeDraft(e.target.value),
+							placeholder:label('仓库相对路径，每行一个文件或目录','One repository-relative path per line')}) : null),
+				ready && board((hosted?info:peer)?.issues ?? [],!hosted),
+					hosted && info?.head ? h('details',null,h('summary',null,label('从当前集成分支发布版本','Tag current integration head')),
+						h('div',{className:'at-collab-actions'},h('code',null,info.head.slice(0,12)),
+							field(version,setVersion,'v1.0.0'),button(label('创建版本标签','Create tag'),()=>run(async()=>{
+								const published=await call('release',{name:version,commit:info.head}); setNotice(`${published.name} · ${published.commit.slice(0,12)}`); setVersion('');
+							},false),!version.trim()))) : null,
+				detail?.entries ? discussionDialog(detail) : detail ? reviewDialog() : null);
 		}
 
 		function FlowEditor({ t, project, agents, options, active, onPlan, onClose, sourceTask = null, initialText = '' }) {
@@ -5380,6 +5531,7 @@ window.__ModuleLoader__.load({
 				finally { sending.current = false; setBusy(false); }
 			}
 			return h('div', { className:'at-boardwrap at-taskcenter', hidden, role:'tabpanel', id:'at-panel-center', 'aria-labelledby':'at-tab-center' },
+				workbar({className:'at-task-tools',label:t('centerTab')},
 				h('div',{className:'at-centerbar'},
 				h('form', { className:'at-centerinput', onSubmit:submit },
 					inputControl({ type:'search', value:query, disabled:busy, 'aria-label':t('centerInput'), placeholder:t('centerInput'), onChange:e=>{
@@ -5402,7 +5554,7 @@ window.__ModuleLoader__.load({
 					slices.map(({key,label,n})=>h('option',{key,value:key,disabled:!n && key!==slice},label+' · '+n)))),
 				h('div',{className:'at-slices',role:'group','aria-label':t('centerSlice')},
 					slices.map(({key,n,label})=>h('button',{key,type:'button','data-slice':key,'aria-pressed':slice===key,disabled:slice!==key && !n,
-						onClick:()=>setSlice(slice===key?'all':key)},label,h('span',{key:n},n)))),
+						onClick:()=>setSlice(slice===key?'all':key)},label,h('span',{key:n},n))))),
 				context || receipt ? h('div',{className:'at-filternote',role:'status'},
 					scoped.map(task=>h('button',{key:task.id,type:'button',className:'at-tasklink',onClick:e=>open(task,e)},'#'+taskNo(task)+' '+task.title+' · '+t(statusMeta(task.status).label))),
 					receipt, h(MessageBody, { t, text: latest?.body }),
@@ -5465,26 +5617,42 @@ window.__ModuleLoader__.load({
 				}))) : null);
 		}
 
-		function Board({ t, tasks, selected, follows, doneOpen, onToggleDone, onOpen, onToggleFollow, filter, onClearFilter, q1Extra, onBackMain, onOpenInbox, agents, onMember, onEvidence, onDrill, quadrants }) {
+		function Board({ t, tasks, selected, follows, doneOpen, onToggleDone, onOpen, onToggleFollow, filter, onFilter, onClearFilter, q1Extra, onBackMain, onOpenInbox, agents, onMember, onEvidence, onDrill, quadrants }) {
 			const [choice,choose] = React.useState(null);
+			const [query,setQuery]=React.useState('');
+			const needle=query.trim().toLowerCase();
+			const names=new Map(agents.map(a=>[a.id,a.name]));
 			const filtered = boardTasks(tasks, filter, quadrants)
-				.slice()
-				.sort((left, right) => (right.number ?? 0) - (left.number ?? 0));
+				.filter(task=>!needle || ['#'+taskNo(task),task.title,task.resultDefinition,task.assignee,task.owner,
+					names.get(task.assigneeId),names.get(task.ownerId)].join(' ').toLowerCase().includes(needle))
+				.sort(recentFirst);
 			const filterName = filter === 'all' ? '' : t(STATUS[filter]?.label ?? QUADRANTS.find((quadrant) => quadrant.key === filter)?.name ?? 'q4Title');
 			const lanes = ['pending','in_progress','pending_acceptance','done'].map(status=>({status,items:filtered.filter(task=>task.status===status)}));
 			const board = {
-				lane:choice?.filter===filter ? choice.status : lanes.find(row=>row.items.length)?.status ?? 'pending',
+				lane:choice?.filter===filter && choice.needle===needle ? choice.status : lanes.find(row=>row.items.length)?.status ?? 'pending',
 				agents: new Map(agents.map(agent=>[agent.id,agent])), byId:new Map(tasks.map(task=>[task.id,task])), onMember, onEvidence,
-				onStatus:status => onDrill({status, board:filter, label:[filter !== status && filterName, t(statusMeta(status).label)].filter(Boolean).join(' · ')}),
+				onStatus:status => onDrill({
+					...(needle ? {ids:filtered.filter(task=>task.status===status).map(task=>task.id)} : {status,board:filter}),
+					label:[filter !== status && filterName,t(statusMeta(status).label),query.trim()].filter(Boolean).join(' · '),
+				}),
 			};
-			const bar = filter === 'all' ? null : h('div', { className: 'at-boardbar', role: 'status' },
+			const drill = filter === 'all' ? null : h('div', { className: 'at-boardbar', role: 'status' },
 				h('span', { className: 'at-filterchip' }, tf(t, 'filterLabel', { name: filterName }) + ' · ' + tf(t, 'itemCount', { n: filtered.length })),
 				filter === 'q1' && q1Extra > 0 ? h('button', { type:'button',className: 'at-filternote at-tasklink',onClick:onOpenInbox }, tf(t, 'filterInboxExtra', { n: q1Extra })) : null,
 				h('button', { className: 'at-btn at-btn-quiet at-filterclear', type: 'button', onClick: onClearFilter }, t('filterClear')));
+			const reset = ()=>{setQuery(''); onClearFilter();};
+			const bar=workbar({className:'at-board-tools',label:t('boardTab'),icon:'board',meta:tf(t,'itemCount',{n:filtered.length})},
+				h('label',{className:'at-workbar-query'},h(Ico,{name:'search'}),
+					inputControl({type:'search',value:query,placeholder:t('findCards'),'aria-label':t('findCards'),onChange:e=>setQuery(e.target.value)})),
+				selectControl({'aria-label':t('allCards'),value:filter,onChange:e=>{choose(null); onFilter(e.target.value);}},
+					h('option',{value:'all'},t('allCards')),
+					lanes.map(({status})=>h('option',{key:status,value:status},t(statusMeta(status).label))),
+					filter!=='all'&&!lanes.some(l=>l.status===filter) && h('option',{value:filter},filterName)),
+				drill);
 			if (!filtered.length) {
 				return h('div', { className: 'at-boardwrap', role: 'tabpanel', id: 'at-panel-board', 'aria-labelledby': 'at-tab-board' },
 					bar,
-					filter === 'all'
+					filter === 'all' && !needle
 						? h(EmptyState, {
 							t,
 							icon: 'board',
@@ -5505,14 +5673,14 @@ window.__ModuleLoader__.load({
 								icon: 'board',
 								title: t('filteredEmptyTitle'),
 								body: t('filteredEmptyBody'),
-								action: { label: t('filterClear'), onClick: onClearFilter },
+								action: { label: t('filterClear'), onClick: reset },
 							}));
 			}
 			return h('div', { className: 'at-boardwrap at-board-lanes', role: 'tabpanel', id: 'at-panel-board', 'aria-labelledby': 'at-tab-board' },
 				bar,
 				h('div',{className:'at-board-switch',role:'group','aria-label':t('boardTab')},lanes.map(({status,items})=>
 					h('button',{key:status,type:'button','data-lane':status,'aria-controls':'at-lane-'+status,'aria-pressed':board.lane===status,
-						onClick:()=>{ choose({filter,status}); if(status==='done' && !doneOpen) onToggleDone(); }},
+						onClick:()=>{ choose({filter,status,needle}); if(status==='done' && !doneOpen) onToggleDone(); }},
 					t(statusMeta(status).label),h('b',null,items.length)))),
 				h('div', { className: 'at-board' }, lanes.map(({status,items}) => h(BoardColumn, {
 					key: status,
@@ -5553,7 +5721,7 @@ window.__ModuleLoader__.load({
 			};
 			if (local) {
 				add('place','action:dispatch',t('quickTask'),'plus',data.project.name,onFindDispatch);
-				for (const [key,label,icon] of PROJECT_TABS) add('place','tab:'+key,t(label),icon,data.project.name,()=>onFindTab(key));
+				for (const [key,label,icon] of projectTabs(data.collaboration)) add('place','tab:'+key,t(label),icon,data.project.name,()=>onFindTab(key));
 			}
 			add('place','tab:inbox',t('inbox'),'inbox',t('findPlace'),onInbox);
 			for (const [key,label,icon] of TEAM_TABS) add('place','team:'+key,t(label),icon,t('teamManagement'),()=>onFindTeam(key),t('teamManagement'));
@@ -5735,22 +5903,40 @@ window.__ModuleLoader__.load({
 					taskCount:onMember ? open.filter(task=>memberOfTask(task,agent.id)).length : undefined})));
 		}
 
-		function TeamPulse({ t, agents, tasks, onOpen, onCancelAllPending, cancelBusy, onStatus, onMember }) {
-			const active = tasks.filter(openWork).sort((a,b)=>workOrder.indexOf(a.status)-workOrder.indexOf(b.status) || recentFirst(a,b));
-			if (!active.length && !agents.some(agent=>agentStatusKey(agent)==='running')) return null;
+		function ConversationTools({ t, active, running, stream, highlight, onMatch, onLatest,unseen, onCancelAllPending, cancelBusy, onStatus }) {
+			const [query,setQuery]=React.useState('');
+			const needle=query.trim().toLowerCase();
+			const hits=needle?stream.filter(item=>(item.author?.name+' '+item.body).toLowerCase().includes(needle)):[];
+			const index=needle?hits.findIndex(item=>item.id===highlight):-1;
+			const move=step=>{
+				if (hits.length) onMatch(hits[index<0?hits.length-1:(index+step+hits.length)%hits.length].id);
+			};
+			const jump=(icon,text,action)=>h('button',{type:'button',className:'at-btn at-workbar-icon',title:text,'aria-label':text,onClick:action},h(Ico,{name:icon}));
 			const pendingTasks = active.filter(task=>task.status==='pending');
 			const counts = { in_progress: 0, pending: 0, pending_acceptance: 0 };
 			for (const task of active) counts[task.status] += 1;
 			const summary = Object.keys(counts).filter(status=>counts[status]).map(status =>
 				h('button',{type:'button',key:status,className:'at-tasklink', onClick:()=>onStatus(status)},counts[status]+' '+t(statusMeta(status).label)));
-			return h('section', { className: 'at-teampulse', 'aria-label': t('teamPulseTitle') },
-				h('div', { className: 'at-teampulsehead' },
-					h('span', { className: 'at-teampulsetitle' }, t('teamPulseTitle')),
-					h('span', { className: 'at-teampulsecount' }, summary.length ? summary : t('teamPulseWorking')),
+			return workbar({className:'at-teampulsehead',label:t('teamPulseTitle'),icon:'chat'},
+					h('span',{className:cx('at-teampulsecount',!summary.length&&!running&&'at-teamquiet')},summary.length?summary:running?t('teamPulseWorking'):t('teamQuiet')),
 					// P1b：批量取消——Human 无需逐卡点开（用户实证的取消体验痛点）。
 					pendingTasks.length > 0 && onCancelAllPending
 						? h('button', { className: 'at-btn at-btn-small', type: 'button', onClick: () => onCancelAllPending(pendingTasks), disabled: cancelBusy === true, title: t('cancelAllHint') }, cancelBusy ? t('working') : tf(t, 'cancelAllPending', { n: pendingTasks.length }))
-						: null),
+						: null,
+					h('div',{className:'at-message-find'},
+						h('label',{className:'at-workbar-query'},h(Ico,{name:'search'}),
+							inputControl({type:'search',value:query,'aria-label':t('findMessages'),placeholder:t('findMessages'),
+								onChange:e=>{setQuery(e.target.value);onMatch(null);},
+								onKeyDown:e=>{if(e.key==='Enter' && !e.nativeEvent?.isComposing){e.preventDefault();move(e.shiftKey?1:-1);}}}),
+							needle && h('span',{'aria-live':'polite'},index<0?hits.length:(index+1)+'/'+hits.length)),
+						hits.length?jump('back',t('earlierHit'),()=>move(-1)):null,
+						hits.length?jump('chevron',t('laterHit'),()=>move(1)):null,
+						!unseen && jump('down',t('streamEnd'),onLatest)));
+		}
+
+		function TeamPulse({ t, active, running, agents, onOpen, onMember }) {
+			if (!active.length && !running) return null;
+			return h('section', { className: 'at-teampulse', 'aria-label': t('teamPulseTitle') },
 				active.length
 				? h('div', { className: 'at-teampulselist' }, active.slice(0,5).map(task=>{
 					const member = agents.find(a=>a.id===(task.assigneeId ?? task.ownerId));
@@ -5761,7 +5947,7 @@ window.__ModuleLoader__.load({
 							h(StatusPill,{t,status:task.status,needsHumanQa:task.needsHumanQa})),
 						member ? h(MemberLink,{t,name:member.name,className:'at-teampulseowner',onClick:e=>onMember(member,e)})
 							: h('span',{className:'at-teampulseowner'},task.assignee ?? task.owner ?? ''));
-				})) : h('div', { className: 'at-teampulsehint' }, t('teamPulseStarting')));
+				})) : running ? h('div', { className: 'at-teampulsehint' }, t('teamPulseStarting')) : null);
 		}
 
 		function InboxDecision({ t, item, onSubmit }) {
@@ -5867,7 +6053,7 @@ window.__ModuleLoader__.load({
 				h('div', { className: 'at-streaminner' }, h(EmptyState, { t, icon: 'layers', title: t('peopleTitle'), body: t('peopleEmpty') })));
 			return h('div', panel,
 				h('div', { className: 'at-streaminner at-streamwide' },
-					h('div', { className: 'at-peoplehead' },
+					workbar({className:'at-peoplehead',icon:'layers',label:t('peopleTitle')},
 						h('span', { className: 'at-peoplecount' }, loading ? t('loading') : tf(t, 'personCount', { n: people.length })),
 						onConfigModel ? h('button', { className: 'at-btn at-btn-small at-btn-accent', type: 'button', onClick: () => onConfigModel(people.map((person) => person.name)) }, withIco('layers', t('peopleModelBatch'), 12)) : null,
 						h('button', { className: 'at-btn at-btn-small', type: 'button', onClick: onRefresh, disabled: loading }, withIco('sync', t('refresh'), 12))),
@@ -6090,7 +6276,7 @@ window.__ModuleLoader__.load({
 				(task.reviewTargetId===agent.id || task.reviewerId===agent.id) && t('centerReviewer')].filter(Boolean).join(' · ');
 			const meta = [project?.name,agent.role,agent.qa && 'QA',t(AGENT_STATUS[agentStatusKey(agent)] ?? 'agentIdle'),agent.config?.model].filter(Boolean).join(' · ');
 			return h('div', { className: 'at-memberview' },
-				h('div', { className: 'at-memberviewhead' },
+				workbar({className:'at-memberviewhead',label:agent.name},
 					h('button', { className:'at-btn at-btn-small at-memberback',type:'button',autoFocus:page!=='chat' || !!chat.blocked,onClick:onBack,'aria-label':t('back'),title:t('back') },h(Ico,{name:'back'})),
 					h('span',{className:'at-agentphoto'},h(Avatar,{name:agent.name,avatar:agent.avatar,size:36}),
 						h('span',{className:'at-dot at-dot-'+agentStatusKey(agent),'aria-hidden':'true'})),
@@ -6242,9 +6428,9 @@ window.__ModuleLoader__.load({
 			return h('div', { key:section,className:'at-stream',role:'tabpanel',id:'at-panel-'+section,'aria-labelledby':'at-tab-'+section },
 				h('div', { className: 'at-streaminner at-streamwide' },
 					section==='members' ? h('section', { className: 'at-pane', 'aria-labelledby': 'at-team-members' },
-						h('div', { className: 'at-roster-tools' },
-							h('h2', { id: 'at-team-members', className: 'at-panetitle' }, t('teamActiveProject'),project && !switching ? ' · '+active.length : null),
-							project && !switching && (active.length>6 || search) ? inputControl({className:'at-marketsearch at-roster-search',type:'search',
+						workbar({className:'at-roster-tools',label:t('teamActiveProject')},
+							h('h2', { id: 'at-team-members', className: 'at-panetitle' }, withIco('users',t('teamActiveProject'),17),project && !switching ? ' · '+active.length : null),
+							project && !switching ? inputControl({className:'at-marketsearch at-roster-search',type:'search',
 								value:search,placeholder:t('memberSearch'),'aria-label':t('memberSearch'),onChange:e=>setSearch(e.target.value)}) : null,
 							h(Button, { size:'sm', variant:'outline', 'aria-haspopup':'dialog', onClick:()=>setEditingPrompts(true) },t('teamPrompts')),
 							project && !switching ? h(Button, { size:'sm',onClick:onAdd }, withIco('plus',t('addAgent'),12)) : null),
@@ -6259,16 +6445,16 @@ window.__ModuleLoader__.load({
 									h('div', { className:'at-agentmeta' },h('strong',null,agent.name),h('span',{className:'at-agentrole'},agent.role,agent.qa?' · QA':null)),
 									h('button', { className: 'at-btn at-btn-small', type: 'button', onClick: () => onRecruit(agent) }, t('recruit'))))) : null)) :
 					h('section', { className: 'at-pane at-roster-presets', 'aria-label':t('teamPresets') },
-						h('div',{className:'at-modalmeta'},t('teamPresetHint')),
-						h('div', { className: 'at-tcpick' },
+						workbar({className:'at-tcpick',icon:'users',label:t('teamPresets')},
 							h('button', { className: 'at-btn at-btn-small at-btn-accent', type: 'button', onClick: onCompose }, withIco('users', t('teamCompose'), 12)),
 							h('button', { className: 'at-btn at-btn-small', type: 'button', onClick: onLoad }, withIco('sync', t('refresh'), 12)),
-							selectedTeam?.source === 'user' ? h('button', { className: 'at-btn at-btn-small at-btn-danger', type: 'button', onClick: () => void onDelete(selectedTeam) }, withIco('close', t('teamDelete'), 12)) : null),
+							selectedTeam?.source === 'user' ? h('button', { className: 'at-btn at-btn-small at-btn-danger', type: 'button', onClick: () => void onDelete(selectedTeam) }, withIco('close', t('teamDelete'), 12)) : null,
 						error ? h('div', { className: 'at-modalerror', role: 'alert' }, error) : null,
 						teams === null ? h('div', { className: 'at-modalmeta', role: 'status' }, t('talentLoading'))
 							: teams.length ? h('label', { className: 'at-field' }, h('span', null, t('projectTeam')),
 								selectControl({ value: selectedTeam?.id ?? '', onChange: (event) => onSelectTeam(event.target.value) },
-									teams.map((team) => h('option', { key: team.id, value: team.id }, team.name + ' · ' + team.members.length)))) : h('div', { className: 'at-modalmeta' }, t('teamNoPresets')),
+									teams.map((team) => h('option', { key: team.id, value: team.id }, team.name + ' · ' + team.members.length)))) : h('div', { className: 'at-modalmeta' }, t('teamNoPresets'))),
+						h('div',{className:'at-modalmeta'},t('teamPresetHint')),
 						h(TeamPreview, { t, team:selectedTeam }))));
 		}
 
@@ -6551,6 +6737,18 @@ window.__ModuleLoader__.load({
 						(event.evidence??[]).map(renderEvidence));
 				}));
 		}
+		function threadMessages(t,entries) {
+			return entries.length
+				? h('div', { className: 'at-tmsgs' }, entries.map((message, index) => h('div', { key: message.seq ?? index, className: 'at-tmsg' },
+					h('div', { className: 'at-tmh' },
+						h(Avatar,{name:message.author, human:message.actorKind==='human', size:20}),
+						h('b', null, message.author ?? '—'),
+						h('span', { className: 'at-tseq' }, '#' + (message.seq ?? index + 1)),
+						h('time', { dateTime: iso(message.at) }, fmtTime(message.at))),
+					h(MessageBody, { t, className: 'at-tmt', text: message.body }))))
+				: h(EmptyState, { t, compact: true, title: t('threadEmptyTitle'), body: t('threadEmptyBody') });
+		}
+
 		function ThreadPanel({ t, task, tasks, onOpen, onMember, thread, project, following, onToggleFollow, onClose, onChat, converting, convert, reply, onReplyChange, onReplySend, replyBase, onContinue, note, onDismissNote, acceptChecked, onAcceptChecked, qaChecks, onQaCheck, onAccept, onChanges, onRelease, actions, panelRef, replyRef, taskEventsData, onLoadEvents }) {
 			const headSeq = thread?.headSeq ?? thread?.entries?.length ?? 0;
 			const stale = replyBase !== null && replyBase !== undefined && headSeq > replyBase;
@@ -6582,15 +6780,7 @@ window.__ModuleLoader__.load({
 						task.status === 'done' ? h(DoneSummary, { t, task }) : null,
 						h(TaskDetail, { t, task, onMember, onLoadEvents }),
 						h(TaskRelations,{t,task,tasks,onOpen}),
-						entries.length
-							? h('div', { className: 'at-tmsgs' }, entries.map((message, index) => h('div', { key: message.seq ?? index, className: 'at-tmsg' },
-								h('div', { className: 'at-tmh' },
-									h(Avatar,{name:message.author, human:message.actorKind==='human', size:20}),
-									h('b', null, message.author ?? '—'),
-									h('span', { className: 'at-tseq' }, '#' + (message.seq ?? index + 1)),
-									h('time', { dateTime: iso(message.at) }, fmtTime(message.at))),
-								h(MessageBody, { t, className: 'at-tmt', text: message.body }))))
-							: h(EmptyState, { t, compact: true, title: t('threadEmptyTitle'), body: t('threadEmptyBody') }),
+						threadMessages(t,entries),
 						task.status === 'pending_acceptance' ? h(AcceptancePanel, {
 							t,
 							task,
@@ -7075,7 +7265,7 @@ window.__ModuleLoader__.load({
 			if (projectId) views.push(['quality','overviewQuality','layers']);
 			const view = views.some(([key])=>key===selected) ? selected : 'progress';
 			return h('div', { className: 'at-situation', role: 'tabpanel', id: 'at-panel-situation', 'aria-labelledby': 'at-tab-situation' },
-				h('div', { className:'at-overview-toolbar' },
+				workbar({className:'at-overview-toolbar',icon:'layers',label:t('tabSituation')},
 					views.length > 1 ? h('div', { role:'group', className:'at-mode', 'aria-label':t('tabSituation') },
 						views.map(([key,label,icon])=>h('button',{key,type:'button','data-overview-view':key,'aria-pressed':key===view,
 							onClick:()=>select(key)},withIco(icon,t(label))))) : null,
@@ -8061,7 +8251,6 @@ window.__ModuleLoader__.load({
 			const [toasts, setToasts] = React.useState([]);
 			const [rightNote, setRightNote] = React.useState('');
 			const [communityQQOpen, setCommunityQQOpen] = React.useState(false);
-			const [collaborationOpen, setCollaborationOpen] = React.useState(false);
 			const [replies,setReplies] = React.useState({});
 			const replyKey = JSON.stringify([projectId,selected]);
 			const reply = replies[replyKey]?.text ?? '';
@@ -10146,8 +10335,7 @@ window.__ModuleLoader__.load({
 			const unread = inboxUnread > 99 ? '99+' : inboxUnread;
 			const openCollaborationBoard = () => {
 				closeMobile();
-				if (data.collaboration && project) { returnToProject(); selectTab('center'); }
-				else setCollaborationOpen(true);
+				if (project) { returnToProject(); selectTab(data.collaboration?'center':'sky'); }
 			};
 
 			const leftProps = {
@@ -10160,7 +10348,7 @@ window.__ModuleLoader__.load({
 				inboxUnread,
 				onInbox: switchInbox,
 				onTeam: openTeam,
-				collaborationActive:collaborationOpen || scope==='project' && data.collaboration && tab==='center',
+				collaborationActive:scope==='project' && tab===(data.collaboration?'center':'sky'),
 				onCollaboration:project ? openCollaborationBoard : null,
 				onFindOpen:()=>{ closeMobile(); setFindOpen(true); },
 				onFindTab:id=>{ closeMobile(); setScope('project'); selectTab(id); setThreadOpen(false); },
@@ -10284,12 +10472,15 @@ window.__ModuleLoader__.load({
 						row.taskId ? h('button', { className: 'at-btn at-btn-small', type: 'button', onClick: () => openInboxTask({ ref: { taskId: row.taskId }, projectId: projectId }) }, t('inboxOpenTask')) : null))));
 				}
 				return h('section',{className:'at-inboxlist','aria-label':t('inboxTitle')},
-					h('div',{className:'at-inboxnav'},decisionScope
+					workbar({className:'at-inboxnav',icon:'inbox',label:t('inboxTitle')},decisionScope
 						? h('div', {className:'at-boardbar'},h('span',{className:'at-filterchip'},project?.name+' · '+tf(t,'itemCount',{n:visibleInbox.length})),
 							h('button',{type:'button',className:'at-tasklink',onClick:switchInbox},t('filterClear')))
 						: h('div',{className:'at-slices',role:'group','aria-label':t('inboxTitle')},sections.map(([key,label,count])=>
 							h('button',{key,type:'button','data-inbox':key,'aria-pressed':key===inboxPane,onClick:()=>setInboxSection(key)},
-								t(label),h('span',null,count??'…'))))),
+								t(label),h('span',null,count??'…')))),
+						h('button',{type:'button',className:'at-btn at-workbar-icon',title:t('refresh'),'aria-label':t('refresh'),onClick:()=>{
+							loadPending(); loadRisks(); void reloadData().catch(error=>say(error.message));
+						}},h(Ico,{name:'sync'}))),
 					h('div',{className:'at-stream'},
 						// Keep unsent answers and focus context when inspecting a risk or delivery.
 						h('div',{className:'at-inboxpanel',hidden:inboxPane!=='unread'},
@@ -10345,10 +10536,13 @@ window.__ModuleLoader__.load({
 				: inInbox ? renderInbox() : null;
 			// Keep the search draft, table position and canvas transform across management visits.
 			const openCollaboratingProject = async (id, hosted) => {
-				if (await switchProject({id})) { setCollaborationOpen(false); setTab(hosted?'center':'main'); }
+				if (await switchProject({id})) setTab(hosted?'center':'main');
 			};
-			const body = project && tab === 'center' && data.collaboration && scope==='project'
-				? h(CollaborationPane,{key:projectId,t,projectId,hosted:true,onProject:openCollaboratingProject,onTask:openTaskById})
+			const onMain=scope==='project' && tab==='main';
+			const activeCards=onMain ? tasks.filter(openWork).sort((a,b)=>workOrder.indexOf(a.status)-workOrder.indexOf(b.status) || recentFirst(a,b)) : [];
+			const running=onMain && data.agents.some(a=>agentStatusKey(a)==='running');
+			const body = project && (data.collaboration ? tab==='center' : tab==='sky') && scope==='project'
+				? h(CollaborationPane,{key:projectId,t,projectId,hosted:data.collaboration,onProject:openCollaboratingProject,onTask:openTaskById})
 				: project && tab === 'center' ? h(TaskCenter, { key:projectId, hidden:scope!=='project', t, tasks, agents:data.agents, stream:data.stream, project:teamProject, flowOptions:data.planOptions, selectedId:scope==='project' && threadOpen ? selected : null, onOpen:(task,event,focus)=>{ openTask(task,event); openTaskEvents(task.id,focus); },
 					onDecompose:async (task,payload)=>{
 						await runCommand('task.decompose',{ taskId:task.id, expectedRevision:task.revision, goals:payload.goals },projectId);
@@ -10386,7 +10580,7 @@ window.__ModuleLoader__.load({
 					} })
 				: workspacePanel ? null : tab === 'board'
 					? h(Board, {
-						t,
+						key:projectId,t,
 						tasks,
 						selected,
 						follows: followingOf,
@@ -10394,7 +10588,7 @@ window.__ModuleLoader__.load({
 						onToggleDone: () => setDoneOpen((value) => !value),
 						onOpen: openTask,
 						onToggleFollow: toggleFollow,
-						filter: boardFilter,
+						filter: boardFilter, onFilter:setBoardFilter,
 						onClearFilter: () => setBoardFilter('all'),
 						q1Extra:projectDecisions.length,
 						onOpenInbox: () => showDecisions(),
@@ -10404,9 +10598,15 @@ window.__ModuleLoader__.load({
 					: tab === 'situation'
 						? h(Situation, { key:project?.id, t, projectId: project?.id, quadrants, tasks, overview: data.overview, counts: data.board?.counts, agents: data.agents,
 							onItem: openQuadrantItem, onViewAll: viewQuadrant, onTask: openEvidence, onAgent: openMemberView, onDrill:drill, onSession:openRecordedSession })
-						: h(React.Fragment, null, h('div', { className: 'at-stream', role: 'tabpanel', id: 'at-panel-main', 'aria-labelledby': 'at-tab-main', ref: streamRef, onScroll: onStreamScroll },
+						: h(React.Fragment, null,
+							h(ConversationTools, { key:projectId,t,active:activeCards,running,stream:data.stream,highlight:streamHighlight,
+								unseen:streamUnseen,onLatest:()=>{setStreamHighlight(null);jumpToLatest();},onMatch:id=>{
+									setStreamHighlight(id);
+									if(id) requestAnimationFrame(()=>streamRef.current?.querySelector('.at-msg-highlight')?.scrollIntoView({block:'center'}));
+								},onCancelAllPending:cancelAllPending,cancelBusy:cancelAllBusy,onStatus:viewQuadrant}),
+							h('div', { className: 'at-stream', role: 'tabpanel', id: 'at-panel-main', 'aria-labelledby': 'at-tab-main', ref: streamRef, onScroll: onStreamScroll },
 							h('div', { className: 'at-streaminner', role: 'log', 'aria-live': 'polite', 'aria-label': t('streamAria') },
-								blueprintProgress ? null : h(TeamPulse, { t, agents: data.agents, tasks, onOpen: openTask, onCancelAllPending: cancelAllPending, cancelBusy: cancelAllBusy, onStatus:viewQuadrant, onMember:openMemberView }),
+								!blueprintProgress && h(TeamPulse,{t,active:activeCards,running,agents:data.agents,onOpen:openTask,onMember:openMemberView}),
 								data.stream.length
 									? data.stream.map((item) => h(StreamMessage, {
 										key: item.id,
@@ -10620,8 +10820,6 @@ window.__ModuleLoader__.load({
 							openMemberView(member,event);
 						},
 					})) : null)),
-					collaborationOpen && !data.collaboration ? h(CollaborationPane,{t,projectId,onClose:()=>setCollaborationOpen(false),
-						onProject:openCollaboratingProject,onTask:openTaskById}) : null,
 					addOpen ? h(ModalBack, { busy: mBusy, onClose: () => setAddOpen(false) },
 						h('form', {
 							className: 'at-modal at-modal-wide',

@@ -1377,6 +1377,80 @@ test('失败徽标直达成员模型设置，可切换模型并重试任务',asy
 	assert.match(commands.at(-1).payload.prompt,/继续未完成的工作/);
 });
 
+test('工作台共用工具栏按页提供主操作，搜索与状态筛选可组合', async()=>{
+	const {render,find,update,tick}=await dispatchHarness({browser:{setInterval:()=>1,clearInterval(){}}});
+	const open=async(key,cls)=>{
+		byClass(render(),'at-tab').find(node=>node.props['data-tab']===key).props.onClick();
+		await tick();
+		const bars=byClass(render(),'at-workbar');
+		assert.equal(bars.length,1,key);
+		assert.ok(find(bars[0],cls),cls);
+		assert.ok(bars[0].props['aria-label']);
+	};
+	await open('main','at-message-find');
+	const lookup=()=>find(find(render(),'at-workbar-query'),'input');
+	update(lookup().props,'高风险');
+	assert.equal(byClass(render(),'at-workbar-icon').length,3);
+	lookup().props.onKeyDown({key:'Enter',preventDefault(){}});
+	assert.ok(JSON.stringify(find(render(),'at-message-find')).includes('1/1'));
+	await open('board','at-board-tools');
+	update(lookup().props,'#4');
+	const board=()=>JSON.stringify(byClass(find(render(),'at-boardwrap'),'at-card'));
+	assert.match(board(),/等待迁移验收/);
+	assert.doesNotMatch(board(),/根据评审交付/);
+	update(find(find(render(),'at-board-tools'),'select').props,'done');
+	assert.doesNotMatch(board(),/等待迁移验收/);
+	await open('center','at-task-tools');
+	await open('situation','at-overview-toolbar');
+	await open('sky','at-collab-tools');
+});
+
+test('同一个天网切换枢纽与参与者，分别保留草稿，向指定枢纽发布不自动领取',async()=>{
+	let centerId='prj_west';
+	const sent=[];
+	const {render,find,tick,update,commands}=await dispatchHarness({
+		setup(data){data.collaboration=true;},
+		browser:{setInterval:()=>1,clearInterval(){}},
+		collaboration(input){
+			const {action}=input;
+			if(action==='info')return {hosted:true,addresses:['127.0.0.1'],issues:[],center:{devices:[]}};
+			const target={connected:true,centerId,address:'http://127.0.0.1:1234'};
+			if(action==='peer.connection')return target;
+			if(action==='peer.status')return {...target,approved:true,name:'对方项目',role:'contributor',issues:[]};
+			sent.push(input);
+			return {number:2};
+		},
+	});
+	const settle=async()=>{ for(let i=0;i<4;i++){render();await tick();} };
+	const current=cls=>find(render(),cls);
+	const side=async id=>{byType(render(),'button').find(node=>node.props['data-side']===id).props.onClick();await settle();};
+	const draft=()=>find(current('at-collab-compose'),'textarea').props;
+	byClass(render(),'at-navrow').find(el=>el.props['data-nav']==='collaboration').props.onClick();
+	await settle();
+	update(draft(),'只在本机发布');
+	await side('peer');
+	assert.equal(draft().value,'');
+	assert.match(JSON.stringify(current('at-send-target')),/对方项目/);
+	assert.doesNotMatch(JSON.stringify(current('at-workbar')),/邀请同事|设备授权|开启临时公网/);
+	update(draft(),'补充配送范围');
+	await side('hub');
+	assert.equal(draft().value,'只在本机发布');
+	await side('peer');
+	assert.equal(draft().value,'补充配送范围');
+	current('at-collab-compose').props.onSubmit({preventDefault(){}});
+	await settle();
+	assert.deepEqual(sent,[{action:'peer.issue',projectId:'prj_t',centerId,description:'补充配送范围',assist:true,scope:[]}]);
+	assert.equal(commands.length,0);
+	assert.equal(draft().value,'');
+	update(draft(),'不要发送到新枢纽');
+	centerId='prj_another';
+	byType(current('at-workbar'),'button').find(b=>b.props['aria-label']==='刷新').props.onClick();
+	await settle();
+	assert.equal(draft().value,'');
+	await side('hub');
+	assert.equal(draft().value,'只在本机发布');
+});
+
 test('天网区分本机枢纽与参与者，查询只高亮字面命中，不发起模型或公网请求',async()=>{
 	for(const hub of [true,false]){
 		const calls=[];
@@ -2449,7 +2523,7 @@ test('headless render: workbench main path evaluates every component without ref
 	findNav(tree4);
 	assert.ok(inboxNav, 'the inbox nav row renders');
 	inboxNav.props.onClick();
-	const inboxTab=section=>byClass(mainRender(),'at-inboxnav')[0].children[0].children.flat().find(node=>node.props['data-inbox']===section);
+	const inboxTab=section=>byType(byClass(mainRender(),'at-inboxnav')[0],'button').find(node=>node.props['data-inbox']===section);
 	assert.equal(inboxTab('unread').props['aria-pressed'],true);
 	assert.equal(byClass(mainRender(),'at-inboxstale').length,1);
 	assert.equal(byClass(mainRender(),'at-inboxdone').length,0);
