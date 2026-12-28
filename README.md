@@ -49,6 +49,20 @@
 
 也可查看[窄窗布局](https://suifei.github.io/dsh-ai-team/gallery.html#30)。在插件左侧点 **官网与手册** 即可打开官网，窄窗下从 **目录** 进入。三张图来自隔离的 DSH Web，使用 macOS 布局模拟和虚构数据。
 
+## 用「天网」把问题交给另一台电脑
+
+在 **天网** 写下「订单满 80 元包邮，79 元仍收运费」。同事点 **领取** 交给本机团队，你在协作项目里逐文件审查、退回或合入。双方各用自己的 DSH 和模型，无需 GitHub 账号或 DSH Remote。
+
+[![天网](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.5.3/site/screens/collaboration-board.png)](https://suifei.github.io/dsh-ai-team/gallery.html#43)
+
+| 局域网直接邀请，异地按需开启临时公网 | 在 PR 里核对修改，批准后再合入 |
+| --- | --- |
+| [![创建或加入项目](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.5.3/site/screens/collaboration-join.png)](https://suifei.github.io/dsh-ai-team/gallery.html#37) | [![逐文件评审](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.5.3/site/screens/collaboration-review.png)](https://suifei.github.io/dsh-ai-team/gallery.html#44) |
+
+[跟图操作 · 局域网和公网两种接入方式](https://suifei.github.io/dsh-ai-team/collaboration.html) · [查看公网设置](https://suifei.github.io/dsh-ai-team/gallery.html#38) · [查看设备授权](https://suifei.github.io/dsh-ai-team/gallery.html#41)
+
+截图来自两个隔离的 DSH Web 实例，使用受控模型和虚构订单，地址与邀请码已脱敏。公网默认关闭，临时使用需发起人安装 cloudflared。只向可信成员授权，领取时会传输 Git 基线和历史。
+
 ## 从一句话到一张任务卡
 
 第一次打开文渊阁，点 **新建项目**，写下想完成的事。确认工作目录后点 **创建并交办**，插件会根据目标取名并把首条消息交给新团队。想先看看团队配置，可以展开「名称和团队」或选择「仅创建项目」。
@@ -374,6 +388,7 @@ Remote-only 实测截图：[命令概览](https://suifei.github.io/dsh-ai-team/g
 <a href="https://github.com/yuwanbushiwanzi"><img src="https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.4.173/media/contributors/yuwanbushiwanzi.svg" width="28" height="28" alt="" /> yuwanbushiwanzi</a>
 <a href="https://github.com/reY2ox"><img src="https://cdn.jsdelivr.net/npm/@suifei/dsh-ai-team@0.4.195/media/contributors/reY2ox.svg" width="28" height="28" alt="" /> reY2ox</a>
 <a href="https://github.com/SongheGitHub"><img src="https://cdn.jsdelivr.net/npm/@suifei/dsh-ai-team@0.4.198/media/contributors/SongheGitHub.svg" width="28" height="28" alt="" /> SongheGitHub</a>
+<a href="https://github.com/fanyijiyi"><img src="https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.6.0/media/contributors/fanyijiyi.svg" width="28" height="28" alt="" /> fanyijiyi</a>
 <!-- readme: contributors -end -->
 
 ## 最近更新

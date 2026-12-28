@@ -1,6 +1,8 @@
 """按主题编排当前版本的公开说明。仅在静态站点构建时使用。"""
 
+import json
 import re
+from html import escape
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -74,6 +76,31 @@ def _render(text, root, version):
             .replace("</table>", "</table></div>"))
 
 
+def _illustrated(text, root, version, slug):
+    """与 GUIDE 共用步骤和图号。只接受本章已入库截图与单行顺序流程。"""
+    screens = json.loads((root / 'site/screens.json').read_bytes())
+    gallery = {name: i for i, (_, _, name, _, doc) in enumerate(screens, 1) if doc == slug}
+    parts = []
+    for block in text.split('\n\n'):
+        block = block.strip()
+        image = re.fullmatch(r'!\[([^\]]+)\]\(\./site/screens/([a-z-]+)\.png\)', block)
+        if image:
+            alt, name = image.groups()
+            parts.append(f'<a class="guide-shot" href="gallery.html#{gallery[name]}">'
+                         f'<img loading="lazy" src="screens/{name}.png" alt="{escape(alt)}"></a>')
+        elif block.startswith('```mermaid'):
+            steps = []
+            for node in block.removeprefix('```mermaid\nflowchart LR\n').removesuffix('\n```').strip().split(' --> '):
+                hit = re.fullmatch(r'[A-Z]\["([^"]+) · ([^"]+)"\]', node)
+                if not hit:
+                    raise ValueError(f"教学流程节点格式错误 {node}")
+                steps.append(f'<li><small>{escape(hit[1])}</small>{escape(hit[2])}</li>')
+            parts.append('<ol class="guide-flow">' + ''.join(steps) + '</ol>')
+        else:
+            parts.append(_render(re.sub(r'^### ', '## ', block), root, version))
+    return '\n'.join(parts)
+
+
 def articles(root: Path, version: str) -> list[tuple[str, str, str]]:
     """返回按阅读顺序排列的 (slug, 页面标题, HTML 正文)。页面模板负责 h1。"""
     root = root.resolve()
@@ -102,7 +129,7 @@ def articles(root: Path, version: str) -> list[tuple[str, str, str]]:
         _part(task, "第一次打开文渊阁"),
         "可以先用一个小目标试跑，写清希望看到的结果和核对方法。",
         "```text\n整理订单导出说明，分别用一笔中文订单和一笔英文订单验证，附上导出样例和检查结果。\n```",
-        "[查看新建项目](gallery.html#6) · [给已有项目派任务](dispatch.html) · [安装排查](trouble.html)")
+        "[查看新建项目](gallery.html#6) · [给已有项目派任务](dispatch.html) · [邀请另一台电脑](collaboration.html) · [安装排查](trouble.html)")
 
     add("dispatch", "交办与分派",
         _part(task, "在项目的主对话"),
@@ -152,6 +179,10 @@ def articles(root: Path, version: str) -> list[tuple[str, str, str]]:
         "## 从任务查明细", guide["从任务查明细"],
         "## 从汇总查来源", guide["从汇总查来源"],
         "## 记录如何关联", guide["关联依据和边界"])
+
+    collaboration = "天网 · 异地协作"
+    pages.append(("collaboration", collaboration,
+                  _illustrated(_section_with_children(root / "GUIDE.md", collaboration), root, version, "collaboration")))
 
     add("next-step", "下一步建议",
         _part(suggestions, "打开已有会话", "需要模型分析"),

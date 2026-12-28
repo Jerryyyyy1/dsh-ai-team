@@ -57,7 +57,7 @@ def layout(slug, title, content, kind):
 
 
 def home():
-    tabs = [(10, "项目总览"), (13, "工作流画布"), (4, "并行验收"), (5, "主对话"), (25, "成员对话"), (26, "成员资料")]
+    tabs = [(10, "项目总览"), (43, "天网"), (44, "PR 评审"), (13, "工作流画布"), (4, "并行验收"), (25, "成员对话")]
     demo = "".join(f'<button type="button" data-demo="{i}" aria-pressed="{str(i==10).lower()}">{label}</button>'
                    for i, label in tabs)
     intro = [
@@ -73,7 +73,7 @@ def home():
   <div class="wrap"><div class="intro">
     <a class="version" href="changes.html"><span>v{VERSION}</span>DeepSeek Harness 插件 {ARROW}</a>
     <h1>一句话，调动<br><em>一支 AI 团队。</em></h1>
-    <p>多位 Agent 并行执行、独立验收。<br class="wide">在同一个工作区拆解流程、看谁在工作、核对交付。</p>
+    <p>多位 Agent 并行执行、独立验收。<br class="wide">用「天网」邀请异地同事，在同一个工作区核对交付。</p>
     <div class="ctas"><a class="gold" href="start.html">快速开始 {ARROW}</a><a class="outline" href="gallery.html#5">浏览界面</a></div>
   </div></div>
 </section>
@@ -84,10 +84,10 @@ def home():
   <div class="demo-note"><p aria-live="polite">{SHOTS[9][3]}</p><span>脱敏演示数据</span></div>
 </section>
 <section class="wrap steps"><h2>从交办到验收</h2><div>{steps}</div></section>
-<section class="wrap steps"><h2>在三个地方使用文渊阁</h2><div>
+<section class="wrap steps"><h2>选择协作方式</h2><div>
 <a href="start.html"><small>01</small><h3>DSH 桌面版 · 浏览器版{ARROW}</h3><p>最低 DSH 版本为 0.2.1-rc.2。打开完整工作台，交办任务、查看流程画布、并行验收和回放协作。</p></a>
 <a href="mobile.html"><small>02</small><h3>DSH Go · Remote-only{ARROW}</h3><p>通过 DSH Remote 连接主机后，在普通会话里用 /ai-team 概览；问团队进展，wenyuan_overview 返回原生只读卡片。</p></a>
-<a href="gallery.html#32"><small>03</small><h3>手机上的只读工具卡{ARROW}</h3><p>命令直接读取项目、成员、任务和收件箱摘要；真实 Remote 实测中，模型调用概览后 DSH Go 原生渲染只读卡片。</p></a>
+<a href="collaboration.html"><small>03</small><h3>两台电脑协作{ARROW}</h3><p>同一局域网直接邀请，跨网络手动开启临时公网。跟图练习发布问题、领取和评审 PR。</p></a>
 </div></section>
 <section class="closing"><div class="wrap"><div><h2>把第一件事交给文渊阁</h2><p>开源 · MIT 许可 · 适用于 DSH 桌面版、浏览器版和 DSH Go 手机端</p></div>
 <div class="ctas"><a class="gold" href="start.html">安装指南 {ARROW}</a><a class="outline" href="{REPO}">{STAR} 去 GitHub 点 Star</a></div></div></section>'''
@@ -118,8 +118,8 @@ def gallery():
 def handbook(key, title, html):
     index = list(TITLES).index(key)
     links = []
-    for i, (slug, label) in enumerate(TITLES.items()):
-        heading = {0: "上手与交办", 4: "工作台", 7: "团队与自动化", 10: "支持"}.get(i)
+    for slug, label in TITLES.items():
+        heading = {"start": "上手与交办", "workspace": "工作台", "teams": "团队与自动化", "trouble": "支持"}.get(slug)
         if heading:
             links.append(f"<h2>{heading}</h2>")
         active = ' aria-current="page"' if key == slug else ''

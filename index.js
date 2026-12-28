@@ -12,6 +12,7 @@ import { ACCEPTANCE_ACTIVITY, HOST_SUBAGENT_LIMIT, planDispatch, planIdleStaffin
 import { pmoHasNews } from './lib/ledger/fold.js';
 import { homedir, tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
+import { collaborationRoutes } from './lib/host/collaboration-routes.js';
 import { isAbsolute, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -493,6 +494,14 @@ export function apply(ctx, config = {}) {
 		let disposed = false;
 		const readDeliveryUsage = createDeliveryUsageCache();
 		const projectRuntime = (projectId) => booted?.runtimes?.get(projectId) ?? null;
+		const collaboration = collaborationRoutes({
+			current: () => currentRuntime(), runtimeFor: projectRuntime, active: () => booted,
+			issueModel: projectId => ({
+				llm:adviceModel({source:'collaboration',projectId}),
+				selection:serviceOf(ctx,'agentDefaultModel')?.currentSelection?.(),
+			}),
+			activateProject: (id, input) => activateProject(id, input), diag,
+		});
 		const runtimeForAgent = (sessionId) => {
 			if (sessionId === undefined || sessionId === null) return null;
 			for (const runtime of booted?.runtimes?.values() ?? []) {
@@ -1485,6 +1494,7 @@ export function apply(ctx, config = {}) {
 		};
 		const wakeFromResult = async (projectRuntime, result, actor = {}) => {
 			if (projectRuntime === null || projectRuntime === undefined) return;
+			if (projectRuntime.collaboration) return;
 			// P6 停止门（事件 hook 侧）：stopped 项目停止**自动派发**；Human
 			// 主动触发的唤醒（如私信 member.message）仍放行——停止的是机器
 			// 驱动，不断 Human 通道。
@@ -2046,7 +2056,7 @@ export function apply(ctx, config = {}) {
 			}, {});
 		};
 		const pmoTick = async (projectRuntime) => {
-			if (!projectRuntime || heap.active) return;
+			if (!projectRuntime || projectRuntime.collaboration || heap.active) return;
 			// 归档修复重试点：boot 时 workspaceRegistry 往往还没 active，等 tick
 			// （60s 后）再试一次；修好即置位，之后每个 tick 直接返回。
 			await repairArchivedHosts();
@@ -2749,9 +2759,27 @@ export function apply(ctx, config = {}) {
 		// DSH carrier, including ds-harness-remote. The card travels with the
 		// ordinary tool result; no /dsh-go route or native bridge is involved.
 		let disposeOverviewTool = () => {};
+		let disposeCollaborationTool = () => {};
 		try {
 			if (tools?.register) {
 				disposeOverviewTool = tools.register(createWenyuanOverviewTool({ readBooted: () => booted, diag }));
+				disposeCollaborationTool = tools.register({
+					name:'wenyuan_submit_pr',
+					description:'Submit the accepted Git delivery of your current local Wenyuan team back to its already authorized collaboration center. Only call after local review and integration are done.',
+					parameters:{ type:'object', properties:{ summary:{ type:'string' } }, additionalProperties:false },
+					output:{ schema:{ type:'object', additionalProperties:true }, render:(_args, value)=>[{ type:'text', text:JSON.stringify(value) }] },
+					async execute(args, exec) {
+						const id = exec?.agent?.id;
+						const projectId = id ? teamProjectOf(id)?.projectId ?? runtimeForAgent(id)?.id : null;
+						if (!projectId || exec?.signal?.aborted) return { ok:false, message:'请在领取该问题的本机团队中使用此工具' };
+						try {
+							const result = await collaboration.submitFromTeam(projectId, args.summary);
+							return { ok:true, issue:result.issue };
+						} catch (error) {
+							return { ok:false, message:error.message };
+						}
+					},
+				});
 				diag.append({ ev: 'overview.tool.registered' });
 			}
 		} catch (error) {
@@ -3200,6 +3228,13 @@ export function apply(ctx, config = {}) {
 		}
 		attachRuntime = (runtime) => {
 			runtime.service.attachmentStore = () => serviceOf(ctx,'attachments');
+			if (runtime.collaboration) {
+				runtime.ledger.onEvent = event => broadcast(event, runtime);
+				for (const task of Object.values(runtime.service.state.tasks)) {
+					if (task.gitAttempt?.state === 'queued') void runtime.service.queueGitIntegration(runtime.id, task.id);
+				}
+				return;
+			}
 			syncQueue(runtime);
 			deferredWakes.attach(runtime.id, deferredWakeStore(runtime.dir), () => runtime.ledger.events);
 			runtime.ledger.onEvent = (event) => {
@@ -3258,6 +3293,7 @@ export function apply(ctx, config = {}) {
 				// A restart is an explicit lifecycle event: resume unfinished Tasks
 				// once per Project, without timers or periodic polling.
 				for (const runtime of value.runtimes.values()) {
+					if (runtime.collaboration) continue;
 					void advanceBlueprint(runtime);
 					queueReviews(runtime);
 					void wakeFromResult(runtime, { event: { type: 'team/startup' } }, {}).catch((error) => {
@@ -3332,7 +3368,7 @@ export function apply(ctx, config = {}) {
 		function activateProject(projectId, input) {
 			return trackProjectOperation(activateProjectRuntime(projectId, input));
 		}
-		async function activateProjectRuntime(nextProjectId, { name, goal, workspacePath = '', teamPreset = null, blueprint = null, pmoAuto = true, firstTask, kickoffGoals, creationReceipt }) {
+		async function activateProjectRuntime(nextProjectId, { name, goal, workspacePath = '', teamPreset = null, blueprint = null, pmoAuto = true, firstTask, kickoffGoals, creationReceipt, collaboration = false }) {
 			await ready;
 			if (disposed || booted === null) throw new Error('team ledger is unavailable');
 			let next = projectRuntime(nextProjectId);
@@ -3351,6 +3387,7 @@ export function apply(ctx, config = {}) {
 					resumeInitialRoster,
 					blueprint,
 					pmoAuto,
+					collaboration,
 					autoDecompose: true,
 				});
 				// 登记后工作台和启动恢复才可见。先落地确认过的成员和首发任务。
@@ -3492,6 +3529,9 @@ export function apply(ctx, config = {}) {
 					}
 					const url = new URL(req.url, 'http://local');
 					await ready;
+					if (booted !== null && !disposed && req.method === 'POST' && url.pathname === '/ai-team/api/collaboration') {
+						return send(res, await trackProjectOperation(collaboration.run(await readJson(req, 64 * 1024))));
+					}
 					if (booted === null) {
 						return send(res, {
 							error: { code: 'BOOT_FAILED', message: 'team ledger is unavailable', details: bootError?.message ?? null },
@@ -4187,6 +4227,7 @@ export function apply(ctx, config = {}) {
 						const gitMode = await gitModeFor(bootstrapRuntime).controller.readiness();
 						return send(res, {
 							...bootstrap,
+							collaboration: bootstrapRuntime.collaboration,
 							concurrency: concurrencySnapshot(bootstrapRuntime),
 							heapPressure: heap.active,
 							gitMode,
@@ -4558,6 +4599,7 @@ export function apply(ctx, config = {}) {
 							// 归档必须同时落到全局 registry：否则 bootstrap 仍报 archived:false，
 							// 项目留在树上，且「最后一个 active 项目」保护对后续归档永远失效。
 							if (body.type === 'project.archive' && body.payload?.archived !== false) {
+								if (runtime.collaboration) await collaboration.closeProject(runtime.id);
 								try {
 									booted.registry.setArchived(runtime.id, true);
 								} catch (error) {
@@ -4624,7 +4666,7 @@ export function apply(ctx, config = {}) {
 			for(const listeners of intentListeners.values())for(const res of listeners)res.end();
 			intentListeners.clear();
 			// 先收完建队和会话编制操作，再关闭账本。
-			const closeRuntimes = Promise.allSettled([ready, ...projectOperations, ...hostPromises.values()]).then(() =>
+			const closeRuntimes = Promise.allSettled([ready, ...projectOperations, ...hostPromises.values(), collaboration.close()]).then(() =>
 				Promise.allSettled([...(booted?.runtimes?.values() ?? [])].map(async (runtime) => runtime.close())));
 			const cleanup = [closeRuntimes, Promise.resolve().then(disposeSessionCommand)];
 			for (const client of sseClients) {
@@ -4666,6 +4708,7 @@ export function apply(ctx, config = {}) {
 			offConcurrency?.();
 			offHostLimit?.();
 			try { disposeOverviewTool(); } catch { /* already disposed */ }
+			try { disposeCollaborationTool(); } catch { /* already disposed */ }
 			disposeTool();
 			dispose();
 			return Promise.allSettled(cleanup).then(() => undefined);

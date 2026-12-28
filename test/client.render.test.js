@@ -468,7 +468,7 @@ function byType(tree, type) {
 	return found;
 }
 
-async function dispatchHarness({upload,post,setup,browser,onFrame,get,bootstrap,teams,onRiskRequest,onKey,history,markdown=true}={}) {
+async function dispatchHarness({upload,post,setup,browser,onFrame,get,bootstrap,teams,onRiskRequest,onKey,history,collaboration,markdown=true}={}) {
 	const source=await readFile(new URL('../client.js',import.meta.url),'utf8');
 	const data=structuredClone(BOOTSTRAP),React=makeReact(),commands=[],uploads=[];
 	data.projects[0].owner='a1';
@@ -488,6 +488,7 @@ async function dispatchHarness({upload,post,setup,browser,onFrame,get,bootstrap,
 			const ok=body=>({ok:true,json:async()=>body});
 			if (url.startsWith('/ai-team/api/bootstrap')) return bootstrap ? bootstrap(url,data) : ok(data);
 			if (url==='/ai-team/api/models') return ok(MODELS);
+			if (url==='/ai-team/api/collaboration' && collaboration) return ok(await collaboration(JSON.parse(options.body)));
 			if (history && url.includes('/members/') && url.includes('/history')) return history(url,options);
 			if (url.startsWith('/ai-team/api/risks') && onRiskRequest) { onRiskRequest(url); return ok(RISKS); }
 			if (url==='/ai-team/api/teams' && teams) return ok({teams:await teams});
@@ -1376,14 +1377,46 @@ test('失败徽标直达成员模型设置，可切换模型并重试任务',asy
 	assert.match(commands.at(-1).payload.prompt,/继续未完成的工作/);
 });
 
+test('天网区分本机枢纽与参与者，查询只高亮字面命中，不发起模型或公网请求',async()=>{
+	for(const hub of [true,false]){
+		const calls=[];
+		const issues=[{id:'demo',number:4,status:'pending',title:'补充运费示例',body:'核对 80 元',scope:['orders.csv']}];
+		const {render,find,tick,update}=await dispatchHarness({
+			setup(data){data.collaboration=hub;},
+			browser:{setInterval:()=>1,clearInterval(){}},
+			collaboration({action}){
+				calls.push(action);
+				if(action==='info')return {hosted:hub,addresses:['127.0.0.1'],issues,center:hub?{url:'http://127.0.0.1:1234',devices:[]}:null};
+				if(action==='peer.connection')return {connected:true,address:'http://127.0.0.1:1234'};
+				if(action==='peer.status')return {connected:true,approved:true,role:'contributor',issues,address:'http://127.0.0.1:1234'};
+				throw new Error(action);
+			},
+		});
+		byClass(render(),'at-navrow').find(el=>el.props['data-nav']==='collaboration').props.onClick();
+		for(let i=0;i<4;i++){render();await tick();}
+		const current=cls=>find(render(),cls);
+		assert.match(JSON.stringify(current('at-sky-id')),hub?/中心枢纽/:/参与者/);
+		assert.equal(current('at-collab-tools').props['data-state'],'active');
+		const query=value=>update(find(current('at-collab-search'),'input').props,value);
+		query('[.*');
+		assert.equal(current('at-collab-issue'),undefined);
+		query('Orders.csv');
+		assert.equal(current('at-found').children[0],'orders.csv');
+		assert.ok(calls.every(action=>['info','peer.connection','peer.status'].includes(action)));
+	}
+});
+
 test('workspace keeps one full member roster, team tabs and a project return path',async()=>{
 	const {render,find,tick,update}=await dispatchHarness({setup(data){
 		for (let n=3;n<=8;n++) data.agents.push({id:'a'+n,name:'协作者'+n,role:'设计',status:n===8?'retired':'running'});
 	}});
 	const current=cls=>find(render(),cls);
 	const navRows = byClass(render(),'at-navrow');
-	assert.deepEqual(navRows.map(node=>node.props['data-nav']),['inbox','team','website']);
-	const website = navRows[2];
+	assert.deepEqual(navRows.map(node=>node.props['data-nav']),['inbox','team','collaboration','website']);
+	const collaboration = navRows.find(node=>node.props['data-nav']==='collaboration');
+	assert.equal(collaboration.type,'button');
+	assert.match(JSON.stringify(collaboration), /天网/);
+	const website = navRows.find(node=>node.props['data-nav']==='website');
 	assert.equal(website.type,'a');
 	assert.equal(website.props.href,'https://suifei.github.io/dsh-ai-team/index.html');
 	assert.equal(website.props.target,'_blank');
@@ -2066,14 +2099,14 @@ test('headless render: workbench main path evaluates every component without ref
 	byClass(tree3, 'at-project-controls')[0].props.onClick();
 	const guide = byClass(mainRender(), 'at-project-dialog')[0];
 	const actions = byClass(guide, 'at-project-action');
-	assert.equal(actions.length, 8);
-	assert.deepEqual(actions.map(b=>b.props['aria-pressed']), [undefined,true,false,undefined,undefined,true,undefined,undefined]);
+	assert.equal(actions.length, 9);
+	assert.deepEqual(actions.map(b=>b.props['aria-pressed']), [undefined,undefined,true,false,undefined,undefined,true,undefined,undefined]);
 	for (const action of actions) {
 		assert.equal(action.type, 'button');
 		assert.equal(action.children.flat()[0].type, 'Ico');
 		assert.ok(action.props['aria-description']);
 	}
-	assert.deepEqual(actions.map(b=>b.props['aria-description']), ['workspaceChangeHint','pmoHint','compactEnable','gitCheckHint','backgroundWorkHint',
+	assert.deepEqual(actions.map(b=>b.props['aria-description']), ['collaborationHint','workspaceChangeHint','pmoHint','compactEnable','gitCheckHint','backgroundWorkHint',
 		'runStateHint','handoffHint','archiveHint'].map(k=>'agentTeam.'+k));
 	assert.deepEqual(byClass(guide, 'at-action-hint').map(n=>n.children[0]), actions.map(b=>b.props['aria-description']));
 	guide.props.onClose();

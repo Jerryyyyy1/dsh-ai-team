@@ -1,0 +1,300 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { Resolver } from 'node:dns/promises';
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { CollaborationCenter } from '../lib/host/collaboration.js';
+import { collaborationRoutes, describeIssue } from '../lib/host/collaboration-routes.js';
+import { ProjectRuntime } from '../lib/host/project-runtime.js';
+import { GitWorkspaceManager } from '../lib/host/git-workspace.js';
+import { exportCommit, importCommit } from '../lib/host/collaboration-git.js';
+import { CollaborationPeer } from '../lib/host/collaboration-peer.js';
+import { DEFAULT_PROVISION_PROXY, parseProvisionProxy, startQuickTunnel } from '../lib/host/collaboration-public.js';
+
+test('issue drafting retains the original request, ignores model permissions and falls back without a model', async () => {
+	const text='调整包邮\n80 元包邮，79 元收运费';
+	const fallback={title:'调整包邮',body:text,assisted:false};
+	assert.deepEqual(await describeIssue(text),fallback);
+	const llm={async *stream(request,stage) {
+		assert.equal(request.messages[1].content[0].text,text);
+		assert.equal(stage,'collaboration');
+		yield {type:'text-delta',text:JSON.stringify({title:'包邮门槛',verify:'核对 79 与 80 元。',scope:['.'],role:'reviewer'})};
+		yield {type:'finish',reason:{kind:'stop'}};
+	}};
+	const selection={provider:'test',model:'test'};
+	assert.deepEqual(await describeIssue(text,()=>({llm,selection})),{title:'包邮门槛',body:text+'\n\nAI 验收建议 · 核对 79 与 80 元。',assisted:true});
+	assert.deepEqual(await describeIssue(text,()=>({llm:{async *stream(){throw new Error('offline');}},selection})),fallback);
+});
+
+test('LAN pairing, exclusive claim, Git delivery, review and restart share one SQLite project', async t => {
+	const rootDir = await mkdtemp(join(tmpdir(), 'wenyuan-lan-'));
+	const workspacePath = join(rootDir, 'repo');
+	await mkdir(workspacePath);
+	const git = new GitWorkspaceManager({ workspacePath, dataDir:rootDir, projectId:'prj_center' });
+	await git.run(workspacePath, ['init', '-q', '--initial-branch=main']);
+	await writeFile(join(workspacePath, 'a.txt'), 'base\n');
+	await git.run(workspacePath, ['add', 'a.txt']);
+	await git.run(workspacePath, ['-c', 'user.name=flynn', '-c', 'user.email=flynn@localhost', 'commit', '-qm', 'base']);
+	const settings = { rootDir, workspacePath, projectId:'prj_center', collaboration:true };
+	let runtime = await ProjectRuntime.open(settings);
+	let center = new CollaborationCenter(runtime);
+	t.after(async () => { await center.stop(); runtime.close(); await rm(rootDir, { recursive:true, force:true }); });
+	await center.start();
+	const request = (route, credential, body) => fetch(center.url + route, {
+		method:body === undefined ? 'GET' : 'POST',
+		headers:credential ? { authorization:`Bearer ${credential}` } : {},
+		body:Buffer.isBuffer(body) || body === undefined ? body : JSON.stringify(body),
+	});
+	const pair = async (name, role) => {
+		const credential = randomBytes(32).toString('hex');
+		const { code } = center.invite();
+		const response = await request('/v1/join', null, { name, credential, code });
+		assert.equal(response.status, 200);
+		const { id } = await response.json();
+		assert.equal((await request('/v1/issues', credential)).status, 403);
+		assert.equal((await request('/v1/join', null, { name, credential:randomBytes(32).toString('hex'), code })).status, 403);
+		await center.approve({ id, role });
+		return { credential, id };
+	};
+	const worker = await pair('执行端', 'contributor');
+	const reviewer = await pair('复验端', 'reviewer');
+	const directResponse = await request('/v1/pulls', worker.credential, { title:'主动改进', body:'提交一个独立改进' });
+	assert.equal(directResponse.status, 201);
+	const direct = await directResponse.json();
+	assert.equal(direct.direct, true);
+	assert.equal(direct.status, 'in_progress');
+	const task = await center.create({ title:'更改示例', body:'修改 a.txt', scope:['a.txt'] });
+	const baseRoute = `/v1/issues/${task.id}`;
+	assert.equal((await request(baseRoute)).status, 401);
+	const claimed = await Promise.all([worker, reviewer].map(device => request(`${baseRoute}/claim`, device.credential, {})));
+	assert.deepEqual(claimed.map(response => response.status).sort(), [200,409]);
+	if (claimed[0].status !== 200) await center.returnIssue(task.id);
+	const workerClaim = await request(`${baseRoute}/claim`, worker.credential, {});
+	assert.equal(workerClaim.status, 200, await workerClaim.clone().text());
+	const issue = await workerClaim.json();
+	const baseResponse = await request(`${baseRoute}/bundle`, worker.credential);
+	assert.equal(baseResponse.status, 200);
+	const peerPath = join(rootDir, 'worker');
+	await mkdir(peerPath);
+	const peer = new GitWorkspaceManager({ workspacePath:peerPath, dataDir:join(rootDir, 'worker-data'), projectId:'prj_peer' });
+	await peer.run(peerPath, ['init', '-q', '--initial-branch=main']);
+	await importCommit(peer, Buffer.from(await baseResponse.arrayBuffer()), issue.base, commit =>
+		peer.run(peerPath, ['reset', '--hard', commit]));
+	await writeFile(join(peerPath, 'a.txt'), 'done\n'.repeat(14000));
+	await peer.run(peerPath, ['add', 'a.txt']);
+	await peer.run(peerPath, ['-c', 'user.name=flynn', '-c', 'user.email=flynn@localhost', 'commit', '-qm', 'delivery']);
+	const commit = await peer.currentHead();
+	const bytes = await exportCommit(peer, commit, issue.base);
+	const submit = `${baseRoute}/submit?attempt=${issue.attemptId}&commit=${commit}`;
+	assert.equal((await request(`${baseRoute}/submit?attempt=previous&commit=${commit}`, worker.credential, bytes)).status, 409);
+	const response = await request(submit, worker.credential, bytes);
+	assert.equal(response.status, 200, await response.clone().text());
+	assert.equal((await response.json()).pr.commit, commit);
+	const preview = await center.compare(task.id, commit);
+	assert.deepEqual(preview.files,[{path:'a.txt',added:14000,removed:1,binary:false}]);
+	assert.equal((await center.compare(task.id,commit,'a.txt')).file,'a.txt');
+	await assert.rejects(center.compare(task.id,commit,'other.txt'), {status:400});
+	assert.equal(preview.truncated, true);
+	assert.equal(preview.patch.length, 65536);
+	assert.equal((await request(submit, worker.credential, bytes)).status, 200);
+	const whileInReview = await center.create({ title:'另一个独立任务', body:'先领取，等待单独交付' });
+	assert.equal((await request(`/v1/issues/${whileInReview.id}/claim`, worker.credential, {})).status, 200);
+	await assert.rejects(center.merge(task.id, { commit }), /评审/);
+	const review = `${baseRoute}/review`;
+	assert.equal((await request(review, worker.credential, { commit, decision:'approve' })).status, 403);
+	assert.equal((await request(review, reviewer.credential, { commit, decision:'changes', note:'请复验边界条件' })).status, 200);
+	assert.equal(center.issue(center.task(task.id)).reviewNote, '请复验边界条件');
+	assert.equal((await request(submit, worker.credential, bytes)).status, 200);
+	await assert.rejects(center.merge(task.id, { commit }), /评审/);
+	assert.equal((await request(review, reviewer.credential, { commit, decision:'approve' })).status, 200);
+	const merged = await center.merge(task.id, { commit });
+	assert.equal(merged.status, 'done');
+	assert.equal(await runtime.service.gitWorkspaceFor(runtime.id).integrationContains(commit), true);
+	const leftover = await center.create({ title:'下次再做', body:'保留待处理' });
+	const head = (await runtime.service.gitWorkspaceFor(runtime.id).integrationReady()).head;
+	await center.release({ name:'v0.0.1', commit:head });
+	const oldKey = center.identity.public_key;
+	await center.stop();
+	runtime.close();
+	runtime = await ProjectRuntime.open({ ...settings, collaboration:false });
+	center = new CollaborationCenter(runtime);
+	await center.start();
+	assert.equal(center.identity.public_key, oldKey);
+	assert.equal(center.task(leftover.id).status, 'pending');
+	assert.equal((await request('/v1/issues', worker.credential)).status, 200);
+	const nextRoute = `/v1/issues/${leftover.id}`;
+	const unfinished = await (await request(`${nextRoute}/claim`, worker.credential, {})).json();
+	assert.ok(unfinished.attemptId);
+	await center.returnIssue(leftover.id);
+	const successor = await (await request(`${nextRoute}/claim`, reviewer.credential, {})).json();
+	assert.ok(successor.attemptId);
+	assert.notEqual(successor.attemptId, unfinished.attemptId);
+	await center.revoke(worker.id);
+	assert.equal((await request('/v1/issues', worker.credential)).status, 401);
+	assert.equal(await git.currentHead(), issue.base);
+});
+
+test('archiving a collaboration project closes its listener and the plugin cancels an in-flight public start', async t => {
+	const rootDir = await mkdtemp(join(tmpdir(), 'wenyuan-shutdown-'));
+	const runtime = await ProjectRuntime.open({ rootDir, projectId:'prj_shutdown', collaboration:true });
+	const routes = collaborationRoutes({ current:() => runtime });
+	t.after(async () => { await routes.close(); runtime.close(); await rm(rootDir, { recursive:true, force:true }); });
+	runtime.service.gitWorkspaceFor = () => ({ ensureIntegration:async () => {} });
+	const { url } = await routes.run({ action:'start' });
+	const identity = url + '/v1/identity?nonce=' + 'a'.repeat(64);
+	assert.equal((await fetch(identity)).status, 200);
+	const ready = Promise.withResolvers();
+	t.mock.method(CollaborationCenter.prototype,'openPublicListener',async function () {
+		ready.resolve();
+		await new Promise((_, reject) => this.publicStartup.signal.addEventListener('abort', () => reject(new Error('stopped'))));
+	});
+	const cancelled = assert.rejects(routes.run({ action:'public.start' }), /stopped/);
+	await ready.promise;
+	await runtime.service.dispatch({ type:'project.archive', payload:{ archived:true }, actor:{ kind:'human', memberId:'human' }, projectId:runtime.id });
+	await routes.closeProject(runtime.id);
+	await cancelled;
+	await assert.rejects(fetch(identity), /fetch failed/);
+	await assert.rejects(routes.run({ action:'start' }), { status:410 });
+});
+
+test('public listener keeps credentials and Git encrypted and preserves a device when the edge address changes', async t => {
+	const rootDir = await mkdtemp(join(tmpdir(), 'wenyuan-public-'));
+	const workspacePath = join(rootDir, 'repo');
+	await mkdir(workspacePath);
+	const git = new GitWorkspaceManager({ workspacePath, dataDir:rootDir, projectId:'prj_shared' });
+	await git.run(workspacePath, ['init','-q','--initial-branch=main']);
+	await git.run(workspacePath, ['-c','user.name=flynn','-c','user.email=flynn@localhost','commit','--allow-empty','-qm','baseline']);
+	const runtime = await ProjectRuntime.open({ rootDir, workspacePath, projectId:'prj_shared', collaboration:true });
+	const center = new CollaborationCenter(runtime);
+	const realFetch = globalThis.fetch;
+	const listeners = new Map();
+	t.after(async () => {
+		globalThis.fetch = realFetch;
+		await Promise.all([...listeners.values()].map(listener => new Promise(resolve => {
+			listener.server.close(resolve); listener.server.closeAllConnections();
+		})));
+		await center.stop(); runtime.close(); await rm(rootDir, { recursive:true, force:true });
+	});
+	await center.start();
+	assert.equal(center.info().publicUrl, '');
+	const first = 'https://first-proof.trycloudflare.com';
+	const second = 'https://second-proof.trycloudflare.com';
+	for (const edge of [first, second]) listeners.set(edge, await center.openPublicListener());
+	const { code, fingerprint } = center.invite();
+	assert.equal((await realFetch(`${listeners.get(first).url}/v1/issues`)).status, 404);
+	const peer = new CollaborationPeer({ dataDir:rootDir });
+	const exchanges = [];
+	let replay = false;
+	let oldOffline = false;
+	globalThis.fetch = async (target, options) => {
+		const url = new URL(target instanceof Request ? target.url : target);
+		const listener = listeners.get(url.origin);
+		assert.ok(listener, url.origin);
+		if (oldOffline && url.origin === first) return new Response('gone', { status:502 });
+		assert.ok(['/v1/exchange','/v1/identity'].includes(url.pathname));
+		assert.equal(new Headers(options.headers).has('authorization'), false);
+		assert.ok(!url.href.includes(code));
+		if (url.pathname === '/v1/exchange') {
+			const wire = Buffer.from(options.body);
+			assert.equal(wire.includes(Buffer.from(code)), false);
+			exchanges.push({ edge:url.origin, bytes:wire.length });
+		}
+		const local = listener.url + url.pathname + url.search;
+		if (replay && url.pathname === '/v1/exchange') {
+			replay = false;
+			await (await realFetch(local, options)).arrayBuffer();
+		}
+		return realFetch(local, options);
+	};
+	await assert.rejects(peer.run('join', { address:first, code }), /身份不符/);
+	assert.equal(exchanges.length, 0);
+	const pending = await peer.run('join', { address:first, code:`${code}.${fingerprint}`, name:'公网执行端' });
+	assert.equal(pending.approved, false);
+	await center.approve({ id:pending.id });
+	await center.create({ title:'公网任务', body:'许可后可见' });
+	assert.equal((await peer.run('status')).issues[0].title, '公网任务');
+	assert.ok(exchanges.length >= 4);
+	replay = true;
+	await assert.rejects(peer.run('status'), /重复传送/);
+	oldOffline = true;
+	await assert.rejects(peer.run('status'), /502/);
+	assert.equal((await peer.run('connection')).address, first);
+	assert.notEqual(listeners.get(first).config, listeners.get(second).config);
+	const resumed = await peer.run('address', { address:second });
+	assert.deepEqual([resumed.id, resumed.approved, resumed.issues.length], [pending.id, true, 1]);
+	assert.equal(center.info().devices.length, 1);
+	await center.revoke(pending.id);
+	await assert.rejects(peer.run('status'), error => error.status === 401);
+});
+
+test('Quick Tunnel creation uses the selected proxy once and DNS and readback gate the address', async t => {
+	const directory = await mkdtemp(join(tmpdir(), 'wenyuan-quick-tunnel-'));
+	const oldBinary = process.env.WENYUAN_CLOUDFLARED;
+	const oldProxy = process.env.HTTPS_PROXY;
+	process.env.WENYUAN_CLOUDFLARED = process.execPath;
+	process.env.HTTPS_PROXY = 'http://127.0.0.1:1';
+	let running;
+	t.after(async () => {
+		await running?.stop();
+		if (oldBinary === undefined) delete process.env.WENYUAN_CLOUDFLARED;
+		else process.env.WENYUAN_CLOUDFLARED = oldBinary;
+		if (oldProxy === undefined) delete process.env.HTTPS_PROXY;
+		else process.env.HTTPS_PROXY = oldProxy;
+		await rm(directory, { recursive:true, force:true });
+	});
+	await writeFile(join(directory, 'tunnel'), `
+		(async () => {
+			const args = process.argv;
+			const service = args[args.indexOf('--quick-service') + 1];
+			if (process.env.HTTPS_PROXY || !service.startsWith('http://127.0.0.1:') || !args.includes('http2')) process.exit(2);
+			const provision = await fetch(service + '/tunnel', { method:'POST' });
+			if (!provision.ok) { process.stderr.write('status ' + provision.status, () => process.exit(3)); return; }
+			console.log('https://' + (await provision.json()).result.hostname);
+			setInterval(() => {}, 1000);
+		})().catch(error => { console.error(error.message); process.exit(4); });
+	`);
+	const hostname = 'allocation-proof.trycloudflare.com';
+	let rateLimited = false;
+	const create = t.mock.method(globalThis, 'fetch', async (address, options) => {
+		assert.equal(address, 'https://api.trycloudflare.com/tunnel');
+		assert.equal(options.method, 'POST');
+		assert.ok(options.dispatcher);
+		if (rateLimited) return new Response('error code: 1015', { status:429 });
+		return Response.json({ success:true, result:{ hostname } });
+	});
+	let dnsLookups = 0;
+	t.mock.method(Resolver.prototype, 'resolve4', async address => {
+		assert.equal(address, hostname);
+		if (++dnsLookups <= 2) throw new Error('DNS still pending');
+		return ['192.0.2.1'];
+	});
+	t.mock.method(Resolver.prototype, 'resolve6', async () => { throw new Error('No IPv6 answer'); });
+	assert.equal(parseProvisionProxy(undefined), '');
+	assert.equal(parseProvisionProxy(DEFAULT_PROVISION_PROXY), 'http://127.0.0.1:12345');
+	assert.throws(() => parseProvisionProxy('socks5://127.0.0.1:12345'), { status:400 });
+	assert.throws(() => parseProvisionProxy('http://name:password@127.0.0.1:12345'), { status:400 });
+	const reports = [];
+	let readbacks = 0;
+	running = await startQuickTunnel({ upstream:'http://127.0.0.1:1', directory, provisionProxy:DEFAULT_PROVISION_PROXY,
+		report:event => reports.push(event), exited:()=>{}, verify:async address => {
+			assert.equal(address, `https://${hostname}`);
+			assert.ok(dnsLookups > 2);
+			return ++readbacks === 2;
+		} });
+	assert.equal(running.url, `https://${hostname}`);
+	assert.equal(create.mock.callCount(), 1);
+	assert.equal(readbacks, 2);
+	assert.deepEqual(reports.map(({ev, proxied, dnsRetries, readbackRetries})=>({ev, proxied, dnsRetries, readbackRetries})), [
+		{ev:'collaboration.public.provision', proxied:true, dnsRetries:undefined, readbackRetries:undefined},
+		{ev:'collaboration.public.ready', proxied:true, dnsRetries:1, readbackRetries:1},
+	]);
+	await running.stop();
+	running = undefined;
+	rateLimited = true;
+	await assert.rejects(startQuickTunnel({ upstream:'http://127.0.0.1:1', directory, provisionProxy:DEFAULT_PROVISION_PROXY,
+		verify:()=>assert.fail('A rejected allocation has no address to verify'), exited:()=>{} }),
+	{ code:'E_CLOUDFLARE_RATE_LIMIT', status:429 });
+	assert.equal(create.mock.callCount(), 2, 'the rate limited allocation was tried once');
+});
