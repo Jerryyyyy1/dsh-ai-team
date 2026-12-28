@@ -211,9 +211,10 @@ test('opening an active session offers an editable first suggestion and protects
 		else {
 			const tools=initial.children[1];
 			assert.equal(tools.props.className,'at-session-tools');
-			assert.equal(tools.children[1].props.disabled,true);
-			assert.equal(tools.children[2].props.disabled,true);
-			assert.equal(tools.children[3].props['aria-label'],'refreshNextInput');
+			assert.equal(tools.props['data-idle'],'1');
+			// Idle state collapses to the single manual-refresh button; no dead spark/file icons.
+			assert.equal(tools.children.length,1);
+			assert.equal(tools.children[0].props['aria-label'],'refreshNextInput');
 		}
 		assert.match(requests[0].url,/trigger=open&phase=first$/);
 		if (!draft) assert.equal(render()?.props.role,'status');
@@ -238,6 +239,48 @@ test('opening an active session offers an editable first suggestion and protects
 		await new Promise(resolve=>setImmediate(resolve));
 		assert.equal(render(),null);
 	}
+});
+test('manual suggestion mode collapses the idle pill to a refresh button and closes the watch stream',async()=>{
+	const source=await readFile(new URL('../client.js',import.meta.url),'utf8');
+	const React=makeReact(),requests=[],streams=[];
+	React.useCallback=fn=>fn;
+	let definition,overlay,revision=1;
+	vm.runInNewContext(source,{
+		window:{__ModuleLoader__:{load:v=>{definition=v;}}},
+		document:{createElement:()=>({dataset:{}}),head:{append(){}}},AbortController,clearTimeout,
+		EventSource:class {constructor(url){streams.push(this);} close(){this.closed=true;}},
+		fetch:(url,{signal})=>new Promise(resolve=>requests.push({
+			url,signal,reply:data=>resolve({ok:true,headers:{get:name=>name==='x-ai-team-suggestion-mode'?'manual':null},json:async()=>data}),
+		})),
+	});
+	definition.factory(()=>React).apply({
+		effect(fn){fn();},locale:{register(){},bind:()=>key=>key},get:()=>undefined,
+		slots:{inject(name,fn){fn();},register(opts,fn){if(opts.id==='ai-team-next-input')overlay=fn;}},
+	});
+	const inputActions={captureInsertion:()=>({draftRev:revision}),insertText(){return true;}};
+	const render=()=>overlay({sessionId:'s',inputActions,
+		useSession:s=>s({openState:'open',blank:false,running:false,pendingSubmissions:[]}),
+		useInput:s=>s({draft:'',draftRev:revision,phase:'plain',attachmentIds:[],occurrences:[]})}).children[0];
+	const idle=render();
+	assert.equal(idle.children[1].props['data-idle'],'1');
+	assert.equal(idle.children[1].children.length,1);
+	assert.equal(idle.children[1].children[0].props['aria-label'],'refreshNextInput');
+	// Manual mode ignores automatic triggers; only an explicit refresh asks for suggestions.
+	requests[0].reply({text:null});
+	await new Promise(resolve=>setImmediate(resolve));
+	assert.equal(requests.length,1);
+	revision++;
+	assert.equal(render().children[1].props['data-idle'],'1');
+	assert.equal(requests.length,1);
+	assert.equal(streams.length,1);
+	assert.equal(streams[0].closed,true);
+	idle.children[1].children[0].props.onClick();render();
+	assert.match(requests[1].url,/trigger=open&phase=first&sync=1&history=full$/);
+	requests[1].reply({seq:5,text:'核对表头',followups:['抽查三行']});
+	await new Promise(resolve=>setImmediate(resolve));
+	const active=render();
+	assert.equal(active.children[1].props['data-idle'],undefined);
+	assert.equal(active.children[1].children[0].props.className,'at-session-accept');
 });
 
 test('native suggestions follow the host placeholder election, including queue steering and blocked input',async()=>{
@@ -365,11 +408,11 @@ test('a mounted composer reads the flushed turn, including a late report, and le
 	draft='';revision++;render();
 	requests[3].reply({text:null});
 	await new Promise(resolve=>setImmediate(resolve));
-	const refresh=render().children[1].children[3];
+	const refresh=render().children[1].children[0];
 	assert.equal(refresh.props['aria-label'],'refreshNextInput');
 	refresh.props.onClick();render();
 	assert.match(requests[4].url,/trigger=open&phase=first&sync=1&history=full$/);
-	const pending=render().children[1].children[3];
+	const pending=render().children[1].children[0];
 	assert.equal(pending.props['aria-busy'],true);
 	pending.props.onClick();render();
 	assert.ok(requests[4].signal.aborted);

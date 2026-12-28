@@ -4147,6 +4147,8 @@ export function apply(ctx, config = {}) {
 					if (req.method === 'GET' && url.pathname === '/ai-team/api/session-next-input') {
 						const sessionId = url.searchParams.get('session');
 						if (!sessionId || sessionId.length > 256) return send(res,{error:'invalid session'},400);
+						// Let the composer overlay reflect server-side suggestion mode without a config API.
+						res.setHeader('x-ai-team-suggestion-mode', config.suggestionMode);
 						if(url.searchParams.get('watch')==='1'){
 							res.writeHead(200,{'content-type':'text/event-stream; charset=utf-8','cache-control':'no-cache, no-transform','x-accel-buffering':'no'});
 							res.write(': listening\n\n');

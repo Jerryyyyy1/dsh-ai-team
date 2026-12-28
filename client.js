@@ -11143,6 +11143,7 @@ window.__ModuleLoader__.load({
 			const compact = !empty && plain && opening.current && (initialRevision.current===null || revision===initialRevision.current);
 			const [hint,setHint] = React.useState(null);
 			const [pending,setPending] = React.useState(false);
+			const [manualMode,setManualMode] = React.useState(null);
 			const copy = React.useRef(null);
 			const dismissed = React.useRef(null);
 			const reviewPanel=React.useRef(null);
@@ -11156,7 +11157,7 @@ window.__ModuleLoader__.load({
 			},[]);
 			const manualRefresh=React.useRef(false);
 			React.useEffect(()=>{
-				if(!visible || !loaded || typeof EventSource==='undefined')return;
+				if(manualMode===true || !visible || !loaded || typeof EventSource==='undefined')return;
 				const stream=new EventSource('/ai-team/api/session-next-input?session='+encodeURIComponent(sessionId)+'&watch=1');
 				// On reconnect, also catch a turn that finished while the stream was down.
 				let connected=false;
@@ -11166,13 +11167,14 @@ window.__ModuleLoader__.load({
 				};
 				stream.onmessage=()=>setCommitted(n=>n+1);
 				return ()=>stream.close();
-			},[sessionId,loaded,visible]);
+			},[sessionId,loaded,visible,manualMode]);
 			React.useEffect(()=>{
 				setHint(null);
 				setPending(false);
 				const historical=opening.current;
 				const manual=manualRefresh.current;
 				manualRefresh.current=false;
+				if (manualMode===true && !manual) return;
 				if (!visible || !loaded || !hasContent || (!empty && !compact) || (busy && !historical && !manual)) return;
 				if (initialRevision.current===null) initialRevision.current=revision;
 				const controller = new AbortController();
@@ -11186,6 +11188,7 @@ window.__ModuleLoader__.load({
 						});
 						const value=response.ok ? await response.json() : null;
 						if (controller.signal.aborted) return;
+						if (response.headers?.get?.('x-ai-team-suggestion-mode')==='manual') setManualMode(true);
 						if ((value?.text || value?.followups?.length || value?.engineering) && value.seq!==dismissed.current)
 							setHint({text:value.text,seq:value.seq,revision,span,busy,review:value.review,followups:value.followups,reasons:value.reasons,
 								refining:value.refining,status:value.engineering?.status});
@@ -11207,7 +11210,7 @@ window.__ModuleLoader__.load({
 				}
 				load(0);
 				return ()=>{controller.abort();clearTimeout(timer);};
-			},[sessionId,loaded,hasContent,busy,empty,compact,revision,inputActions,committed,visible]);
+			},[sessionId,loaded,hasContent,busy,empty,compact,revision,inputActions,committed,visible,manualMode]);
 			const shown = loaded && hasContent && (empty || compact) && hint?.busy===busy && hint.revision===revision ? hint : null;
 			// The overlay owns the only request. DSH elects the inline text only for
 			// editable, empty composers, and unmounts it to show its queue/lock hint.
@@ -11279,17 +11282,18 @@ window.__ModuleLoader__.load({
 						h('button',{type:'button','aria-label':t('close'),onClick:()=>ref.current?.hidePopover()},h(Ico,{name:'close',size:18}))),
 					...children);
 			}
+			const idle=!shown;
 			return h('div',{className:'at-session-ghost',role:shown?undefined:'status'},
 				!slots && !compact && shown?.text?h('span',{className:'at-session-copy',ref:copy},shown.text):null,
-				h('div',{className:'at-session-tools'},
-					shown?.text?h('button',{type:'button',className:'at-session-accept',title:t('acceptNextInput')+' · '+shown.text,
+				h('div',{className:'at-session-tools','data-idle':idle?'1':undefined},
+					...(idle?[]:[shown?.text?h('button',{type:'button',className:'at-session-accept',title:t('acceptNextInput')+' · '+shown.text,
 						'aria-label':t('acceptNextInput')+' · '+shown.text,onMouseDown:keepFocus,onClick:()=>accept()},
 						h('span',{'aria-hidden':true},'↳'),compact?null:h('kbd',{'aria-hidden':true},'Tab')):null,
 					h('button',{type:'button',className:'at-choices',disabled:!count,title:t(hintKey),'aria-busy':evaluating,
 						'aria-label':t(hintKey)+(count?' · '+count:''),'aria-haspopup':'dialog',
 						onMouseDown:keepFocus,onClick:event=>openPanel(choicesPanel,event)},h(Ico,{name:'spark',size:18}),count||null),
 					h('button',{type:'button',disabled:!review,title:t('humanIntentReview'),'aria-label':t('humanIntentReview'),
-						'aria-haspopup':'dialog',onMouseDown:keepFocus,onClick:event=>openPanel(reviewPanel,event)},h(Ico,{name:'file',size:17})),
+						'aria-haspopup':'dialog',onMouseDown:keepFocus,onClick:event=>openPanel(reviewPanel,event)},h(Ico,{name:'file',size:17}))]),
 					h('button',{type:'button',title:t(pending?'preparingNextInput':'refreshNextInput'),'aria-busy':pending,
 						'aria-label':t('refreshNextInput'),onMouseDown:keepFocus,onClick:()=>{
 							dismissed.current=null;
