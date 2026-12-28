@@ -1381,14 +1381,15 @@ test('天网区分本机枢纽与参与者，查询只高亮字面命中，不�
 	for(const hub of [true,false]){
 		const calls=[];
 		const issues=[{id:'demo',number:4,status:'pending',title:'补充运费示例',body:'核对 80 元',scope:['orders.csv']}];
+		const people=[{id:'team',name:'配送开发组',issues:['demo'],points:10,delivered:1,reviewed:0,relays:0,active:0,pending:0}];
 		const {render,find,tick,update}=await dispatchHarness({
 			setup(data){data.collaboration=hub;},
 			browser:{setInterval:()=>1,clearInterval(){}},
 			collaboration({action}){
 				calls.push(action);
-				if(action==='info')return {hosted:hub,addresses:['127.0.0.1'],issues,center:hub?{url:'http://127.0.0.1:1234',devices:[]}:null};
+				if(action==='info')return {hosted:hub,addresses:['127.0.0.1'],issues,people,center:hub?{url:'http://127.0.0.1:1234',devices:[]}:null};
 				if(action==='peer.connection')return {connected:true,address:'http://127.0.0.1:1234'};
-				if(action==='peer.status')return {connected:true,approved:true,role:'contributor',issues,address:'http://127.0.0.1:1234'};
+				if(action==='peer.status')return {connected:true,approved:true,role:'contributor',issues,people,address:'http://127.0.0.1:1234'};
 				throw new Error(action);
 			},
 		});
@@ -1402,6 +1403,15 @@ test('天网区分本机枢纽与参与者，查询只高亮字面命中，不�
 		assert.equal(current('at-collab-issue'),undefined);
 		query('Orders.csv');
 		assert.equal(current('at-found').children[0],'orders.csv');
+		const switchView=i=>byType(current('at-sky-views'),'button')[i].props.onClick();
+		switchView(1);
+		assert.equal(find(current('at-sky-list'),'at-found').children[0],'orders.csv');
+		switchView(2);
+		assert.equal(byType(current('at-sky-ranks'),'meter')[0].props.value,10);
+		find(current('at-sky-ranks'),'at-tasklink').props.onClick();
+		assert.match(JSON.stringify(current('at-sky-list')),/配送开发组 · 1 个相关问题/);
+		switchView(0);
+		assert.ok(current('at-collab-board'));
 		assert.ok(calls.every(action=>['info','peer.connection','peer.status'].includes(action)));
 	}
 });

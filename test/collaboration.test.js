@@ -5,13 +5,39 @@ import { Resolver } from 'node:dns/promises';
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { CollaborationCenter } from '../lib/host/collaboration.js';
+import { CollaborationCenter, contributions, DEFAULT_CENTER_PORT } from '../lib/host/collaboration.js';
 import { collaborationRoutes, describeIssue } from '../lib/host/collaboration-routes.js';
 import { ProjectRuntime } from '../lib/host/project-runtime.js';
 import { GitWorkspaceManager } from '../lib/host/git-workspace.js';
 import { exportCommit, importCommit } from '../lib/host/collaboration-git.js';
 import { CollaborationPeer } from '../lib/host/collaboration-peer.js';
 import { DEFAULT_PROVISION_PROXY, parseProvisionProxy, startQuickTunnel } from '../lib/host/collaboration-public.js';
+
+test('天网优先绑定中心端口，只有默认端口已被占用时才自动换用可用端口', async()=>{
+	assert.equal(DEFAULT_CENTER_PORT,12345);
+	const calls=[];
+	const runtime={runtime:{id:'test'},service:{state:{projects:{test:{}}},gitWorkspaceFor:()=>({ensureIntegration(){}})},
+		exclusive:run=>run(),listen:async(host,port)=>{
+			calls.push(port);
+			if(port!==0)throw Object.assign(new Error('busy'),{code:'EADDRINUSE'});
+			return {address:()=>({port:45123})};
+		},info(){return this.server.address();}};
+	const start=CollaborationCenter.prototype.start.bind(runtime);
+	assert.equal((await start()).port,45123);
+	await assert.rejects(start('127.0.0.1',45678),{code:'EADDRINUSE'});
+	assert.deepEqual(calls,[12345,0,45678]);
+});
+
+test('天网接力只归最终交付者，评审跨版本去重，未合入和自动检查不加分',()=>{
+	const tasks={a:{gitAttempt:{memberId:'B'},claimHistory:['A','B']},b:{assigneeId:'C',claimHistory:['C']}};
+	const issues=[{id:'a',status:'done',pr:{state:'integrated',checks:[{memberId:'D',kind:'approved'}]}},
+		{id:'b',status:'pending_acceptance'}];
+	const reviews=['C','C','D'].map(memberId=>({memberId,taskId:'a'}));
+	const people=contributions(issues,tasks,reviews,{});
+	assert.deepEqual(people.map(p=>[p.id,p.points,p.pending]),[['B',15,0],['C',4,1],['D',4,0]]);
+	issues[0].pr.state='integration_failed';
+	assert.ok(contributions(issues,tasks,reviews,{}).every(p=>p.points===0));
+});
 
 test('issue drafting retains the original request, ignores model permissions and falls back without a model', async () => {
 	const text='调整包邮\n80 元包邮，79 元收运费';
@@ -111,6 +137,11 @@ test('LAN pairing, exclusive claim, Git delivery, review and restart share one S
 	assert.equal((await request(review, reviewer.credential, { commit, decision:'approve' })).status, 200);
 	const merged = await center.merge(task.id, { commit });
 	assert.equal(merged.status, 'done');
+	const {people}=await (await request('/v1/issues',worker.credential)).json();
+	assert.equal(people.find(p=>p.name==='执行端').delivered,1);
+	assert.equal(people.find(p=>p.name==='复验端').reviewed,1);
+	assert.equal(people.find(p=>p.name==='复验端').points,4);
+	assert.ok(people.every(p=>!('credential' in p) && !('address' in p)));
 	assert.equal(await runtime.service.gitWorkspaceFor(runtime.id).integrationContains(commit), true);
 	const leftover = await center.create({ title:'下次再做', body:'保留待处理' });
 	const head = (await runtime.service.gitWorkspaceFor(runtime.id).integrationReady()).head;
@@ -272,7 +303,7 @@ test('Quick Tunnel creation uses the selected proxy once and DNS and readback ga
 	});
 	t.mock.method(Resolver.prototype, 'resolve6', async () => { throw new Error('No IPv6 answer'); });
 	assert.equal(parseProvisionProxy(undefined), '');
-	assert.equal(parseProvisionProxy(DEFAULT_PROVISION_PROXY), 'http://127.0.0.1:12345');
+	assert.equal(parseProvisionProxy(DEFAULT_PROVISION_PROXY), 'http://127.0.0.1:8080');
 	assert.throws(() => parseProvisionProxy('socks5://127.0.0.1:12345'), { status:400 });
 	assert.throws(() => parseProvisionProxy('http://name:password@127.0.0.1:12345'), { status:400 });
 	const reports = [];

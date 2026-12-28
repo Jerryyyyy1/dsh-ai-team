@@ -169,9 +169,9 @@ window.__ModuleLoader__.load({
 			heapPressure: '宿主内存紧张，已暂缓派发和生成建议。消息已排队，内存回落后会继续处理运行中的项目。',
 			teamPrompts: '团队提示词', promptScope: '适用于当前 DSH 配置下的所有项目，保存后从下一轮生效。',
 			projectControls: '项目操作',
-			collaboration: '异地协作',
+			collaboration: '天网',
 			collaborationBoard: '天网',
-			collaborationHint: '创建局域网协作项目，或用邀请加入。',
+			collaborationHint: '在本机发起协作，或接受同事邀请。临时公网默认关闭。',
 			projectHelp: '操作说明',
 			prompt_report: '汇报方式', prompt_engineering: '工程习惯', prompt_lead: 'PMO', prompt_executor: '执行', prompt_qa: '验收', prompt_advice: '下一步建议', prompt_prediction: '输入预测',
 			promptDefault: '默认', promptCustom: '自定义', promptReset: '恢复默认', promptDirty: '未保存',
@@ -2586,6 +2586,46 @@ window.__ModuleLoader__.load({
 			.at-collab-copy { min-width:0; overflow-wrap:anywhere; white-space:pre-wrap; }
 			.at-collab-board { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr)); gap:12px; align-items:start; min-width:0; }
 			.at-collab-lane { display:grid; gap:9px; min-width:0; padding:9px; border-radius:var(--dsw-radius-lg, 12px); background:var(--dsw-alias-interactive-bg-hover); }
+			.at-collab select[aria-label] { min-width:min(100%,19ch); padding-inline-end:26px; width:auto; field-sizing:content; }
+			.at-collab-panel.at-network-line { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+			.at-network-line .at-collab-actions { flex:auto; }
+			.at-network-line code { font-size:13px; font-weight:600; }
+			.at-collab .at-sky-views { display:flex; gap:2px; background:#0002; padding:3px; border-radius:9px; align-items:center; }
+			.at-collab .at-sky-views .at-btn { padding:4px 7px; background:none; min-height:28px; box-shadow:none; }
+			.at-collab .at-sky-views .at-btn[aria-pressed=true] { color:#133450; background:#baf5ed; font-weight:600; }
+			.at-collab .at-sky-views .at-btn:only-child { margin:0; }
+			.at-sky-views+.at-collab-search { margin-inline-start:0; }
+			@container (max-width:76rem) { .at-sky-views .at-btn[aria-pressed=false] span { display:none; } }
+			.at-issue-owner { display:inline-flex; gap:5px; align-items:center; max-width:100%; color:var(--muted); font-size:12px; overflow-wrap:anywhere; }
+			.at-issue-owner .at-avatar { flex:none; }
+			.at-sky-list,.at-sky-ranks { border:1px solid var(--edge); border-radius:10px; overflow:auto; min-width:0; }
+			.at-sky-list .at-collab-issue { border:0; border-radius:0; box-shadow:none; padding:10px; }
+			.at-sky-list .at-collab-issue+.at-collab-issue { border-top:1px solid var(--edge); }
+			.at-sky-list .at-collab-actions { display:flex; flex-wrap:wrap; gap:6px; }
+			.at-sky-list .at-collab-head { align-items:center; }
+			.at-sky-list time { color:var(--muted); font-size:12px; }
+			.at-sky-list :is(.at-collab-delivery,.at-collab-delivery p) { border:0; padding:0; margin:0; }
+			.at-sky-list .at-collab-delivery :is(p:not([role=status]),small) { display:none; }
+			@container (min-width:53rem) {
+				.at-sky-list .at-collab-issue { display:grid; grid-template-columns:minmax(13rem,1.6fr) minmax(8rem,1fr) minmax(11rem,auto); align-items:center; }
+				.at-sky-list .at-collab-head { grid-column:1; grid-row:1; }
+				.at-sky-list .at-issue-meta { grid-column:2; grid-row:1; }
+				.at-sky-list .at-collab-delivery { grid-column:3; grid-row:1; }
+				.at-sky-list details { grid-column:1 / -1; }
+			}
+			.at-sky-ranks table { width:100%; border-collapse:collapse; text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+			.at-sky-ranks :is(td,th) { padding:10px; border-bottom:1px solid var(--edge); }
+			.at-sky-ranks th { color:var(--muted); font-size:12px; background:var(--dsw-alias-interactive-bg-hover); }
+			.at-sky-ranks tr:last-child td { border:0; }
+			.at-sky-ranks :is(td,th):first-child { text-align:left; }
+			.at-sky-ranks tbody tr:hover { background:var(--wash); }
+			.at-sky-ranks .at-tasklink { display:inline-flex; align-items:center; gap:8px; }
+			.at-sky-ranks .at-tasklink b { min-width:20px; color:var(--muted); }
+			.at-sky-ranks tr:first-child .at-tasklink b { color:#bf8010; }
+			.at-sky-ranks td:last-child { font-size:15px; color:var(--blue); font-weight:700; }
+			.at-sky-ranks meter { width:clamp(36px,8vw,112px); margin-inline-end:9px; accent-color:var(--blue); vertical-align:middle; }
+			.at-sky-empty { margin:0; padding:20px; color:var(--muted); text-align:center; }
+			@container (max-width:42rem) { .at-sky-ranks :is(th,td) { padding:8px 6px; } .at-sky-ranks meter { display:none; } .at-sky-views .at-btn span { display:none; } }
 			.at-collab-lane h3 { display:flex; align-items:center; gap:7px; margin:0; padding:4px; font-size:13px; }
 			.at-collab-lane > small { padding:4px; color:var(--dsw-alias-label-caption); }
 			.at-collab-lane .at-collab-issue { background:var(--dsw-alias-bg-base); }
@@ -2636,8 +2676,9 @@ window.__ModuleLoader__.load({
 			.at-collab-tools .at-collab-actions { margin-inline-start:auto; }
 			.at-collab-tools .at-collab-search+.at-collab-actions { margin-inline-start:0; }
 			.at-collab:not(.at-pr) { container-type:inline-size; }
-			@container (max-width:58rem) {
-				.at-collab-tools .at-collab-group { order:3; flex:1 1 100%; }
+			@container (max-width:62rem) {
+				.at-collab-tools .at-collab-group { order:3; flex:1 1 60%; }
+				.at-collab-tools .at-sky-views { order:4; }
 				.at-collab-tools .at-collab-group button { flex:auto; }
 			}
 			@container (max-width:35rem) {
@@ -3263,6 +3304,7 @@ window.__ModuleLoader__.load({
 			if (name === 'clip') return h('svg', common, h('path', { d: 'M10.5 5.5 6 10a1.4 1.4 0 0 0 2 2l5-5a2.8 2.8 0 0 0-4-4L4 8a4.2 4.2 0 0 0 6 6l3.5-3.5' }));
 			if (name === 'file') return h('svg', common, h('path', { d: 'M4 2.5h5l3 3v8H4Z' }), h('path', { d: 'M9 2.5v3h3' }));
 			if (name === 'menu') return h('svg', common, h('path', { d: 'M3 4.5h10M3 8h10M3 11.5h10' }));
+			if (name === 'rank') return h('svg',common,h('path',{d:'M1.5 14h13M2.5 11V7H5v4M7 11V2h2.5v9M11.5 11V5H14v6'}));
 			if (name === 'bell') return h('svg', common, h('path', { d: 'M4.5 7a3.5 3.5 0 0 1 7 0v3l1 1.5h-9L4.5 10V7Z' }), h('path', { d: 'M6.5 13a1.5 1.5 0 0 0 3 0' }));
 			if (name === 'bellOff') return h('svg', common, h('path', { d: 'M4.5 7a3.5 3.5 0 0 1 5.5-3' }), h('path', { d: 'M6.5 13a1.5 1.5 0 0 0 3 0' }), h('path', { d: 'M4.5 10l-1 1.5h9L11.5 10V8.5' }), h('path', { d: 'M3 3l10 10' }));
 			if (name === 'convert') return h('svg', common, h('path', { d: 'M4 12 12 4M6.5 4H12v5.5' }));
@@ -4121,7 +4163,7 @@ window.__ModuleLoader__.load({
 					const item=await call('issue',{description:draft.trim(),assist,
 						parentId:parent?.id,scope:scopeDraft.split('\n').map(value=>value.trim()).filter(Boolean)});
 					setNotice('#'+item.number+' · '+(item.assisted ? label('已整理并发布','Drafted and published') : label('已按原文发布','Published as written')));
-					setDraft(''); setScopeDraft(''); setParent(null); setFilter('');
+					setDraft(''); setScopeDraft(''); setParent(null); setFilter(''); setContributor(''); setView('board');
 				} finally { setPublishing(false); }
 			});
 			const showDiff = (task, remote, file) => run(async ()=>{
@@ -4137,6 +4179,17 @@ window.__ModuleLoader__.load({
 			const issueStatus = {pending:label('待领取','Open'),in_progress:label('进行中','In progress'),
 				pending_acceptance:label('待评审','In review'),done:label('已完成','Done'),cancelled:label('已关闭','Closed')};
 			const [filter,setFilter] = React.useState('');
+			const [view,setView] = React.useState('board');
+			const [contributor,setContributor] = React.useState('');
+			const people=(hosted?info:peer)?.people ?? [];
+			const byId=new Map(people.map(person=>[person.id,person]));
+			const selected=byId.get(contributor);
+			const related=selected && new Set(selected.issues);
+			const personName=person=>person.id==='mem_human'?label('中心维护者','Maintainer'):person.name;
+			const views=h('div',{className:'at-sky-views',role:'group','aria-label':label('天网视图','Skynet views')},
+				[['board','board',label('看板','Board')],['list','menu',label('列表','List')],['rank','rank',label('贡献榜','Contributions')]]
+					.map(([key,icon,name])=>h('button',{type:'button',key,title:name,'aria-label':name,'aria-pressed':key===view,
+						className:'at-btn',onClick:()=>{setView(key); setContributor(''); if(key==='rank')setFilter('');}},withIco(icon,name,15))));
 			const query=filter.trim();
 			const match=query ? new RegExp('('+query.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','iu') : null;
 			const highlight=text=>{
@@ -4146,7 +4199,7 @@ window.__ModuleLoader__.load({
 			};
 			const search = h('label',{className:'at-collab-search'},h(Ico,{name:'search',size:14}),
 				inputControl({type:'search',value:filter,maxLength:100,onChange:e=>setFilter(e.target.value),
-					placeholder:label('查找问题、文件或提交','Find issues, files or commits'),'aria-label':label('查找问题','Find issues')}));
+					placeholder:view==='rank'?label('查找协作者','Find contributors'):label('查找问题、文件或成员','Find issues, files or people'),'aria-label':label('查找问题','Find issues')}));
 			const row = (item, remote) => {
 				const job = peer?.jobs?.find(entry=>entry.taskId===item.id && entry.attemptId===item.attemptId);
 				const parentIssue = (remote ? peer?.issues : info?.issues)?.find(entry=>entry.id===item.parentId);
@@ -4154,8 +4207,16 @@ window.__ModuleLoader__.load({
 				const claimable = remote && (item.status==='pending' && !item.assigneeId || item.status==='in_progress' && mine);
 				const pr = item.pr;
 				const heading = '#'+item.number+' '+item.title;
-				if (match && ![heading,item.body,item.summary,pr?.commit,...(item.scope??[])].some(s=>s && match.test(s))) return null;
+				const executor=byId.get(item.assigneeId);
+				const name=executor && personName(executor);
+				if (related && !related.has(item.id)) return null;
+				if (match && ![heading,item.body,item.summary,pr?.commit,name,...(item.scope??[])].some(s=>s && match.test(s))) return null;
+				const list=view==='list';
 				const text=item.body!==item.title && h('div',{className:'at-collab-copy'},highlight(item.body));
+				const description=h(React.Fragment,null,
+					item.direct ? h('small',null,label('主动提出的改进','Proposed improvement')) : null,
+					parentIssue ? h('small',null,label('子问题 · #','Sub-issue · #')+parentIssue.number) : null,
+					text,item.scope?.length ? h('div',{className:'at-collab-actions'},item.scope.map(path=>h('code',{key:path,className:'at-path'},highlight(path)))):null);
 				return h('article',{key:item.id,className:'at-collab-issue'},
 					h('div',{className:'at-collab-head'},h('strong',null,highlight(heading)),
 						claimable && button(job?label('继续团队任务','Continue team task'):label('领取并交给本机团队','Claim for local team'),
@@ -4164,12 +4225,13 @@ window.__ModuleLoader__.load({
 						!remote && button(label('讨论与记录','Discussion and history'),()=>onTask(item.id),false,'chat','at-icon-action'),
 						!remote && !item.parentId && button(label('添加子问题','Add sub-issue'),e=>{setParent(item); e.currentTarget.closest('.at-collab').querySelector('textarea')?.focus();},false,'plus','at-icon-action'),
 						(!remote || mine) && item.status==='in_progress' && button(label('退回待领','Return for claim'),()=>run(()=>call(remote?'peer.return':'return',{taskId:item.id})),false,'undo','at-icon-action')),
-					item.direct ? h('small',null,label('主动提出的改进','Proposed improvement')) : null,
-					parentIssue ? h('small',null,label('子问题 · #','Sub-issue · #')+parentIssue.number) : null,
-					item.body?.length>160 && !match ? h('details',null,h('summary',null,item.body.slice(0,60)+'…'),text) : text,
-					item.scope?.length || remote && job && item.status==='in_progress' ? h('div',{className:'at-collab-actions'},
-						item.scope?.map(path=>h('code',{key:path,className:'at-path'},highlight(path))),
+					list || name ? h('div',{className:'at-collab-actions at-issue-meta'},
+						list && h(Tag,{tone:item.status==='done'?'success':'neutral'},issueStatus[item.status]),
+						name && h('span',{className:'at-issue-owner'},h(Avatar,{name,size:18}),h('span',null,highlight(name))),
+						list && item.updatedAt && h('time',{title:new Date(item.updatedAt).toLocaleString()},new Date(item.updatedAt).toLocaleString(undefined,{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})),
 						remote && job && item.status==='in_progress' && button(label('交付 PR','Submit PR'),()=>run(()=>call('peer.submit',{taskId:item.id})),false,'flow')) : null,
+					(list || item.body?.length>160) && !match ? (text || item.scope?.length || parentIssue || item.direct ?
+						h('details',null,h('summary',null,list?label('要求与范围','Requirements'):item.body.slice(0,60)+'…'),description):null) : description,
 					pr ? h('div',{className:'at-collab-copy at-collab-delivery'},
 						h('div',{className:'at-collab-actions'},
 							button(label('查看 PR','View PR'),()=>showDiff(item,remote),false,'flow','at-collab-accent'),
@@ -4181,7 +4243,32 @@ window.__ModuleLoader__.load({
 							withIco(['check_passed','approved'].includes(check.kind)?'check':'alert',check.note || checkLabel(check.kind)))),
 						pr.integrationError ? h('p',{role:'status'},pr.integrationError) : null) : null);
 			};
-			const board = (items, remote) => h('div',{className:'at-collab-board',role:'region','aria-label':title},
+			const board = (items, remote) => {
+				const empty=h('p',{className:'at-sky-empty'},label('暂无匹配的问题','No matching issues'));
+				if(view==='rank'){
+					const ranked=people.filter(p=>!match||match.test(personName(p)));
+					return h('div',{className:'at-collab-panel'},
+						h('div',{className:'at-collab-title'},h('strong',null,label('项目贡献 · 按协作节点','Project contributions by node')),
+							h('small',null,label('只计已合入的问题 · 交付 +10，接力完成另 +5，独立评审 +4 · 点名称看明细','Merged issues only · Delivery +10, handoff +5, review +4 · Select a name for details'))),
+						ranked.length?h('div',{className:'at-sky-ranks',tabIndex:0},
+							h('table',{'aria-label':label('贡献榜','Contributions')},
+								h('thead',null,h('tr',null,(zh?['协作者','进行中','待评审','已合入','接力','评审','贡献分']:['Contributor','Active','In review','Merged','Relays','Reviews','Score']).map(s=>h('th',{key:s,scope:'col'},s)))),
+								h('tbody',null,ranked.map(p=>h('tr',{key:p.id},
+									h('td',null,h('button',{type:'button',className:'at-tasklink',title:label('查看相关问题','Show related issues'),onClick:()=>{
+										setContributor(p.id);setFilter('');setView('list');
+									}},h('b',null,p.points?people.findIndex(r=>r.points===p.points)+1:'–'),h(Avatar,{name:personName(p),size:22,human:p.id==='mem_human'}),highlight(personName(p)))),
+									['active','pending','delivered','relays','reviewed'].map(key=>h('td',{key},p[key])),
+									h('td',null,h('meter',{'aria-hidden':true,min:0,max:Math.max(1,people[0].points),value:p.points}),p.points)))))):
+							h('p',{className:'at-sky-empty'},match?label('没有匹配的协作者','No matching contributors'):label('领取第一个问题后，这里会出现协作者的进度。','Claim an issue to see participant activity.')));
+				}
+				if(view==='list'){
+					const rows=items.map(item=>row(item,remote)).filter(Boolean);
+					return h('section',{className:'at-sky-list','aria-label':label('问题列表','Issue list')},
+						selected && h('div',{className:'at-collab-title at-collab-panel'},h('strong',null,personName(selected)+' · '+rows.length+label(' 个相关问题',' related issues')),
+							button(label('返回贡献榜','Back to contributions'),()=>{setContributor('');setView('rank');setFilter('');},false,'back')),
+						rows.length?rows:empty);
+				}
+				return h('div',{className:'at-collab-board',role:'region','aria-label':title},
 				Object.entries(issueStatus).map(([status,name])=>{
 					const issues = items.filter(item=>item.status===status).map(item=>row(item,remote)).filter(Boolean);
 					if (status==='cancelled' && !issues.length) return null;
@@ -4189,6 +4276,7 @@ window.__ModuleLoader__.load({
 						h('h3',null,name,h('span',{className:'at-tabcount'},issues.length)),
 						issues.length ? issues : h('small',null,match?label('无匹配','No matches'):label('暂无任务','No issues')));
 				}));
+			};
 			const checkLabel = kind => ({approved:label('已批准','Approved'),changes:label('需修改','Changes requested'),
 				check_passed:label('检查通过','Checks passed'),check_failed:label('检查失败','Checks failed')})[kind] || kind;
 			const center = info?.center;
@@ -4302,13 +4390,13 @@ window.__ModuleLoader__.load({
 							toolbar('lan','flow',center?.url ? label('局域网 · 已开启','LAN · On') : label('局域网 · 已关闭','LAN · Off')),
 							toolbar('public','cloud',center?.publicUrl ? label('临时公网 · 已开启','Temporary internet access · On') : label('临时公网 · 已关闭','Temporary internet access · Off')),
 							toolbar('people','users',label('设备授权','Devices')+(waiting.length?' · '+waiting.length+label(' 待批',' pending'):''))),
-						search,
+						views,search,
 						h('div',{className:'at-collab-actions'},
 							button(t('refresh'),()=>run(reload,false),false,'sync','at-icon-action'),
 							button(label('邀请同事','Invite'),()=>panel==='invite'?setPanel(''):invite?setPanel('invite'):issueInvite(),!local&&!internet,'userPlus','at-collab-accent'))),
-					panel==='lan' ? h('div',{className:'at-collab-panel'},local,
-						h('div',{className:'at-collab-actions'},addressPicker,lanControl),
-						h('small',null,label('仅在可信局域网使用。换网卡请先关闭入口。','Only use trusted networks. Stop LAN access before changing adapters.'))) : null,
+					panel==='lan' ? h('div',{className:'at-collab-panel at-network-line'},
+						local || addressPicker,
+						h('small',null,label('仅限可信网络 · 关闭后可切换网卡','Trusted LAN only · Stop to change adapter')),lanControl) : null,
 					panel==='public' ? h('div',{className:'at-collab-panel'},
 						h('strong',null,withIco('cloud',label('Cloudflare 临时隧道','Cloudflare Quick Tunnel'))),
 						h('small',null,label('免账号、免域名。仅供临时协作，重开后只需通知同事更换地址。','No account or domain required. Share the new address after a restart.')),
@@ -4357,7 +4445,7 @@ window.__ModuleLoader__.load({
 					h('div',skyBar,identity,
 						peer?.connected ? h('div',null,h('b',null,peer.name),h('div',{className:'at-collab-copy'},peer.address)):
 							h('b',null,label('加入同事的项目','Join a project')),
-						peer?.approved && search,h('div',{className:'at-collab-actions'},button(t('refresh'),()=>run(reload,false),false,'sync','at-icon-action'))),
+						peer?.approved && views,peer?.approved && search,h('div',{className:'at-collab-actions'},button(t('refresh'),()=>run(reload,false),false,'sync','at-icon-action'))),
 					h('form',{className:'at-collab-actions',onSubmit:e=>{e.preventDefault(); if (canConnect) void connect();}},
 						field(address,setAddress,label('任务中心地址','Center address')),
 						joining ? field(invite,setInvite,label('邀请码','Invitation code')) : null,

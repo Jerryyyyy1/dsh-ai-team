@@ -29,7 +29,7 @@
 
 把一句话交给团队，在同一张任务卡里看谁在做、交了什么、凭什么通过。主理人拆任务，执行人提交实物，验收人按约定复核。支持 **DSH 桌面版、浏览器版，以及经 DSH Remote 连接的 DSH Go 手机端**。
 
-[![新版工作区总览，查看最近交付、待你处理的事项和任务依赖](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.5.3/site/screens/overview.png)](https://suifei.github.io/dsh-ai-team/gallery.html#10)
+[![新版工作区总览，查看最近交付、待你处理的事项和任务依赖](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.6.0/site/screens/overview.png)](https://suifei.github.io/dsh-ai-team/gallery.html#10)
 
 上图是 **PC 完整工作台**：从总览点指标查看对应任务，按 **G** 再按 **F** 搜索项目、成员和卡片。**DSH Go 经 DSH Remote** 连接主机时使用普通会话里的 `/ai-team` 命令和只读工具卡，详见[DSH Go Remote-only 指南](https://github.com/suifei/dsh-ai-team/blob/main/DSH-GO.md)。
 
@@ -45,7 +45,7 @@
 
 | 侧栏收起 · 宽窗口 | 侧栏展开 · 项目名完整显示 |
 | --- | --- |
-| [![宽窗口下消息区和输入框随工作区展开](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.5.3/site/screens/conversation.png)](https://suifei.github.io/dsh-ai-team/gallery.html#5) | [![侧栏展开后仍完整显示项目名和常用操作](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.5.3/site/screens/mac-main-expanded.png)](https://suifei.github.io/dsh-ai-team/gallery.html#29) |
+| [![宽窗口下消息区和输入框随工作区展开](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.6.0/site/screens/conversation.png)](https://suifei.github.io/dsh-ai-team/gallery.html#5) | [![侧栏展开后仍完整显示项目名和常用操作](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.6.0/site/screens/mac-main-expanded.png)](https://suifei.github.io/dsh-ai-team/gallery.html#29) |
 
 也可查看[窄窗布局](https://suifei.github.io/dsh-ai-team/gallery.html#30)。在插件左侧点 **官网与手册** 即可打开官网，窄窗下从 **目录** 进入。三张图来自隔离的 DSH Web，使用 macOS 布局模拟和虚构数据。
 
@@ -53,11 +53,13 @@
 
 在 **天网** 写下「订单满 80 元包邮，79 元仍收运费」。同事点 **领取** 交给本机团队，你在协作项目里逐文件审查、退回或合入。双方各用自己的 DSH 和模型，无需 GitHub 账号或 DSH Remote。
 
-[![天网](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.5.3/site/screens/collaboration-board.png)](https://suifei.github.io/dsh-ai-team/gallery.html#43)
+[![天网](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.6.0/site/screens/collaboration-board.png)](https://suifei.github.io/dsh-ai-team/gallery.html#43)
+
+顶部区分 **中心枢纽** 和 **参与者**。切换 [列表](https://suifei.github.io/dsh-ai-team/gallery.html#47) 看谁正在推进，点 [贡献榜](https://suifei.github.io/dsh-ai-team/gallery.html#48) 的节点名称回查具体问题。局域网中心默认使用 `12345`，申请公网地址时可选的代理默认使用 `8080`。
 
 | 局域网直接邀请，异地按需开启临时公网 | 在 PR 里核对修改，批准后再合入 |
 | --- | --- |
-| [![创建或加入项目](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.5.3/site/screens/collaboration-join.png)](https://suifei.github.io/dsh-ai-team/gallery.html#37) | [![逐文件评审](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.5.3/site/screens/collaboration-review.png)](https://suifei.github.io/dsh-ai-team/gallery.html#44) |
+| [![创建或加入项目](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.6.0/site/screens/collaboration-join.png)](https://suifei.github.io/dsh-ai-team/gallery.html#37) | [![逐文件评审](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.6.0/site/screens/collaboration-review.png)](https://suifei.github.io/dsh-ai-team/gallery.html#44) |
 
 [跟图操作 · 局域网和公网两种接入方式](https://suifei.github.io/dsh-ai-team/collaboration.html) · [查看公网设置](https://suifei.github.io/dsh-ai-team/gallery.html#38) · [查看设备授权](https://suifei.github.io/dsh-ai-team/gallery.html#41)
 
@@ -69,14 +71,14 @@
 
 在项目的主对话、看板、任务中心或总览，点右上角 **＋ 派任务**。写一句「修复订单导出乱码，用中文和英文订单各验一次，附上结果」，可直接粘贴截图或拖入文件。点 **派任务** 或按 **Ctrl / ⌘ + Enter**，项目负责人会收到交办，无需 @ 成员。回执里可以打开原消息，团队关联任务后可直接点卡号跟进。
 
-[![快速派任务，在一个输入框里说明修复目标和中英文验收标准，附上两份演示文件](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.5.3/site/screens/dispatch.png)](https://suifei.github.io/dsh-ai-team/gallery.html#22)
+[![快速派任务，在一个输入框里说明修复目标和中英文验收标准，附上两份演示文件](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.6.0/site/screens/dispatch.png)](https://suifei.github.io/dsh-ai-team/gallery.html#22)
 
 **跟进时打开任务中心。** 搜索任务名、成员或进度，点状态筛选。点「来源」找回附件，点「进度」看协作回放，点「审查」查退回原因。清单按最近活动倒序排列，旧任务有了新讨论也会回到前面。总览的交付指标和成员的每日交付都能查到对应任务。[查看数据与钻取清单](./GUIDE.md#工作台数据与钻取清单)
 
 <details>
 <summary>查看任务卡里的原始指令和两份附件</summary>
 
-[![任务详情中的来源指令，附有交办时上传的样例和说明](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.5.3/site/screens/source.png)](https://suifei.github.io/dsh-ai-team/gallery.html#23)
+[![任务详情中的来源指令，附有交办时上传的样例和说明](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.6.0/site/screens/source.png)](https://suifei.github.io/dsh-ai-team/gallery.html#23)
 
 点证据数回看当轮提交。宽窗口在清单右侧展开详情，窄窗口从下方展开。按 Esc 回到原行，保留搜索词和阅读位置。在某条记录下提问时，回复会带上引用。
 
@@ -94,7 +96,7 @@
 
 | 在工作区继续对话 | 编辑这位成员的资料 |
 | --- | --- |
-| [![成员对话中追问订单导出的复验方法，回复出现在同一窗口](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.5.3/site/screens/member-chat.png)](https://suifei.github.io/dsh-ai-team/gallery.html#25) | [![新版成员资料展示职责、工作方式和备忘，可直接切回对话或任务](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.5.3/site/screens/member-profile.png)](https://suifei.github.io/dsh-ai-team/gallery.html#26) |
+| [![成员对话中追问订单导出的复验方法，回复出现在同一窗口](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.6.0/site/screens/member-chat.png)](https://suifei.github.io/dsh-ai-team/gallery.html#25) | [![新版成员资料展示职责、工作方式和备忘，可直接切回对话或任务](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.6.0/site/screens/member-profile.png)](https://suifei.github.io/dsh-ai-team/gallery.html#26) |
 
 点成员旁的铅笔或对话顶部的 **成员资料**，就能调整职责、模型和技能。复制成员、重置会话和离开团队收在 **协作与管理**。两张图来自隔离的 DSH 和受控模型，订单、对话和工作区均为演示数据。点图查看原图，或阅读[成员使用手册](https://suifei.github.io/dsh-ai-team/teams.html)。
 
@@ -104,7 +106,7 @@
 
 在 **任务中心 → 依赖图** 拖动画布，用滚轮或双指缩放。点「适应画布」查看全部任务，点「定位当前任务」回到正在做的那张卡。顺着橙色连线找出还没完成的前置步骤，点编号打开原卡。
 
-[![工作流画布，三列任务按依赖排列，橙色连线指向尚在等待的任务](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.5.3/site/screens/workflow.png)](https://suifei.github.io/dsh-ai-team/gallery.html#13)
+[![工作流画布，三列任务按依赖排列，橙色连线指向尚在等待的任务](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.6.0/site/screens/workflow.png)](https://suifei.github.io/dsh-ai-team/gallery.html#13)
 
 大项目示例包含 535 张任务卡和 500 条连线。可对照查看[当前步骤](https://suifei.github.io/dsh-ai-team/gallery.html#14)、[全局分布](https://suifei.github.io/dsh-ai-team/gallery.html#15)和[深色小窗口](https://suifei.github.io/dsh-ai-team/gallery.html#20)。
 
@@ -130,11 +132,11 @@
 
 **只有一名 QA，其他任务要排队吗？** 普通卡优先交给默认验收人。忙时，其他空闲 QA、评审或未认领过该卡的同事可以分担。每人一次验一张，每版只派给一人。在下面这次隔离实测中，9 张普通卡分给 9 位成员，最多 8 人同时验收，最终 9 张都通过了验收。
 
-[![多 Agent 并行验收，审查列显示每张卡的验收人，顶部显示占用和排队人数](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.5.3/site/screens/parallel-review.png)](https://suifei.github.io/dsh-ai-team/gallery.html#4)
+[![多 Agent 并行验收，审查列显示每张卡的验收人，顶部显示占用和排队人数](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.6.0/site/screens/parallel-review.png)](https://suifei.github.io/dsh-ai-team/gallery.html#4)
 
 **指定独立 QA 时怎么办？** 只有符合条件的 QA 才能接单。出现积压时，点 **并发 → 增加一名 QA**，为当前项目正式增员。新增成员用默认模型，工作时占用名额并产生相应的模型用量。原验收人继续手里的任务。对照[增员前](https://suifei.github.io/dsh-ai-team/gallery.html#1)与[增员后](https://suifei.github.io/dsh-ai-team/gallery.html#3)，可以看到同一批 9 张卡从单人验收变成两人并行，最后全部通过。不可逆操作仍须你亲自确认。
 
-[![增加第二名 QA 后，2 人同时核对不同的卡，7 张卡等待合格验收人](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.5.3/site/screens/add-qa.png)](https://suifei.github.io/dsh-ai-team/gallery.html#2)
+[![增加第二名 QA 后，2 人同时核对不同的卡，7 张卡等待合格验收人](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.6.0/site/screens/add-qa.png)](https://suifei.github.io/dsh-ai-team/gallery.html#2)
 
 <details>
 <summary>对比运行名额排队与任务依赖，查看 6、8、12 人并发记录</summary>
@@ -360,7 +362,7 @@ Remote-only 实测截图：[命令概览](https://suifei.github.io/dsh-ai-team/g
 
 | 标题右侧的 Star 与 QQ 入口 | 点 QQ 图标显示群号与二维码 |
 | --- | --- |
-| [![文渊阁标题右侧的星形和 QQ 图标](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.5.3/site/screens/community-entry.png)](https://suifei.github.io/dsh-ai-team/gallery.html#35) | [![问题反馈 QQ 群弹层显示 515567968 与二维码](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.5.3/site/screens/community-qq.png)](https://suifei.github.io/dsh-ai-team/gallery.html#36) |
+| [![文渊阁标题右侧的星形和 QQ 图标](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.6.0/site/screens/community-entry.png)](https://suifei.github.io/dsh-ai-team/gallery.html#35) | [![问题反馈 QQ 群弹层显示 515567968 与二维码](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.6.0/site/screens/community-qq.png)](https://suifei.github.io/dsh-ai-team/gallery.html#36) |
 
 <p>
   <img src="https://raw.githubusercontent.com/suifei/dsh-ai-team/main/media/feedback/qq-group-515567968.jpg" width="300" alt="问题反馈 QQ 群 515567968 二维码" />
@@ -392,6 +394,8 @@ Remote-only 实测截图：[命令概览](https://suifei.github.io/dsh-ai-team/g
 <!-- readme: contributors -end -->
 
 ## 最近更新
+
+**0.6.0**　天网支持局域网和可选的临时公网协作。切换看板、列表与贡献榜追踪多台电脑上的团队，一句话发布问题，领取、交付 PR 和逐文件评审后合入。
 
 **0.5.3**　取消 DSH 版本上限，正式版和预览版按同一最低版本规则检查。
 
