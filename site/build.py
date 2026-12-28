@@ -57,7 +57,7 @@ def layout(slug, title, content, kind):
 
 
 def home():
-    tabs = [(10, "项目总览"), (43, "天网"), (44, "PR 评审"), (13, "工作流画布"), (4, "并行验收"), (25, "成员对话")]
+    tabs = [(10, "工作台"), (49, "中心枢纽"), (50, "参与者"), (43, "天网看板"), (44, "PR 评审"), (13, "工作流画布"), (4, "并行验收"), (25, "成员对话")]
     demo = "".join(f'<button type="button" data-demo="{i}" aria-pressed="{str(i==10).lower()}">{label}</button>'
                    for i, label in tabs)
     intro = [
@@ -73,7 +73,7 @@ def home():
   <div class="wrap"><div class="intro">
     <a class="version" href="changes.html"><span>v{VERSION}</span>DeepSeek Harness 插件 {ARROW}</a>
     <h1>一句话，调动<br><em>一支 AI 团队。</em></h1>
-    <p>多位 Agent 并行执行、独立验收。<br class="wide">用「天网」邀请异地同事，在同一个工作区核对交付。</p>
+    <p>多位 Agent 并行执行、独立验收。<br class="wide">在「天网」邀请同事，也能加入对方的枢纽，双向提出需求。</p>
     <div class="ctas"><a class="gold" href="start.html">快速开始 {ARROW}</a><a class="outline" href="gallery.html#5">浏览界面</a></div>
   </div></div>
 </section>

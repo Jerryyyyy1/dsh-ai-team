@@ -111,7 +111,11 @@ def articles(root: Path, version: str) -> list[tuple[str, str, str]]:
     pages = []
 
     def add(slug, title, *parts):
-        pages.append((slug, title, _render("\n\n".join(parts), root, version)))
+        intro = ""
+        if slug == "workspace":
+            intro = _illustrated(parts[0], root, version, slug)
+            parts = parts[1:]
+        pages.append((slug, title, intro + _render("\n\n".join(parts), root, version)))
 
     install = readme["快速开始"]
     task = readme["从一句话到一张任务卡"]
@@ -127,7 +131,7 @@ def articles(root: Path, version: str) -> list[tuple[str, str, str]]:
         _part(install, "文渊阁要求 DSH `0.2.1-rc.2`", "点侧栏"),
         "## 用一句话创建项目",
         _part(task, "第一次打开文渊阁"),
-        "可以先用一个小目标试跑，写清希望看到的结果和核对方法。",
+        "第一次试用，点左侧 **新建项目**，用一句话说明目标和核对方法。创建后从蓝色工具栏搜索工作记录。",
         "```text\n整理订单导出说明，分别用一笔中文订单和一笔英文订单验证，附上导出样例和检查结果。\n```",
         "[查看新建项目](gallery.html#6) · [给已有项目派任务](dispatch.html) · [邀请另一台电脑](collaboration.html) · [安装排查](trouble.html)")
 
@@ -135,13 +139,14 @@ def articles(root: Path, version: str) -> list[tuple[str, str, str]]:
         _part(task, "在项目的主对话"),
         main_chat,
         "## 发出后怎么跟进",
+        "在主对话顶部的蓝色工具栏输入发言人或关键词，按 **Enter** 找到下一条，按 **Shift + Enter** 查找上一条。",
         _part(task, "**跟进时"),
         "## 从 DSH 会话批量建卡",
         guide["从 DSH 会话建卡和分派"],
         "[查看主对话](gallery.html#5) · [查看看板](gallery.html#8) · [与成员直接对话](teams.html) · [编排并行任务](workflow.html) · [查看 Star 与 QQ 入口](gallery.html#35) · [查看 QQ 群弹层](gallery.html#36)")
 
     add("workflow", "工作流画布与并发",
-        "在 **任务中心 → 依赖图**，拖动画布平移，滚动滚轮或用双指捏合缩放。点「适应画布」查看全局，点「定位当前任务」回到正在推进的步骤。沿橙色箭头找出还在等待的前置任务，点卡号查看详情。",
+        "打开普通项目的 **任务中心**，在蓝色工具栏点 **依赖图**。拖动画布平移，滚动滚轮或用双指捏合缩放。点「适应画布」查看全局，点「定位当前任务」回到正在推进的步骤。沿橙色箭头找出还在等待的前置任务，点卡号查看详情。",
         "[打开工作流画布](gallery.html#13) · [查看大图](gallery.html#14) · [缩小看全局](gallery.html#15)",
         "## 安排并行步骤",
         _part(readme["哪些步骤能一起做？"], "用 **＋ 派任务**").split("下图")[0],
@@ -163,7 +168,7 @@ def articles(root: Path, version: str) -> list[tuple[str, str, str]]:
         _part(task, "**退回和复验"),
         _part(delivery, "验收人退回任务"),
         "## 查看两次交付的区别",
-        "打开任务详情中的提交和验收记录，核对退回意见与补交的证据。点「协作回放」可以逐步查看发生过的操作。任务讨论和回放的正文支持 Markdown，可直接阅读列表和代码块。要比较两项任务，依次点两张卡的「对照」。",
+        "打开任务详情中的提交和验收记录，核对退回意见与补交的证据。点「协作回放」可以逐步查看发生过的操作。任务讨论和回放的正文支持 Markdown，可直接阅读列表和代码块。要比较两项任务，在任务中心的蓝色工具栏切到依赖图，依次点两张卡的「对照」。",
         "[查看任务对照](gallery.html#17) · [查看收件箱](gallery.html#12)",
         "## 核对代码和测试结果",
         _part(delivery, "代码任务用", "在「总览"),
@@ -206,6 +211,7 @@ def articles(root: Path, version: str) -> list[tuple[str, str, str]]:
 
     add("teams", "建队与团队管理",
         "## 与成员直接对话", guide["与成员直接对话"],
+        "在 **团队管理** 的蓝色工具栏搜索成员，点头像继续聊。成员对话顶部可以切到 **成员任务**，再点 **对话** 返回。",
         "[查看成员对话](gallery.html#25) · [查看新版成员资料](gallery.html#26) · [查看团队管理](gallery.html#11)",
         "## 从 DSH 会话建队",
         _part(setup, "在已有工作目录", "运行中的项目"),

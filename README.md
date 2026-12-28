@@ -31,7 +31,7 @@
 
 [![新版工作区总览，查看最近交付、待你处理的事项和任务依赖](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.6.0/site/screens/overview.png)](https://suifei.github.io/dsh-ai-team/gallery.html#10)
 
-上图是 **PC 完整工作台**：从总览点指标查看对应任务，按 **G** 再按 **F** 搜索项目、成员和卡片。**DSH Go 经 DSH Remote** 连接主机时使用普通会话里的 `/ai-team` 命令和只读工具卡，详见[DSH Go Remote-only 指南](https://github.com/suifei/dsh-ai-team/blob/main/DSH-GO.md)。
+**新版工作台**把当前页面的常用操作放在蓝色工具栏里。在[看板](https://suifei.github.io/dsh-ai-team/gallery.html#8)按成员和状态筛选，从总览点指标打开具体任务。按 **G** 再按 **F** 搜索项目、成员和卡片。**DSH Go 经 DSH Remote** 连接主机时使用普通会话里的 `/ai-team` 命令和只读工具卡，详见[DSH Go Remote-only 指南](https://github.com/suifei/dsh-ai-team/blob/main/DSH-GO.md)。
 
 打开或离开文渊阁时，DSH 侧栏保持原样。想给工作区多留些空间，可以手动收起。对比[侧栏展开](https://suifei.github.io/dsh-ai-team/gallery.html#27)和[手动收起](https://suifei.github.io/dsh-ai-team/gallery.html#28)的效果（DSH Web 模拟 macOS 布局）。
 
@@ -55,7 +55,15 @@
 
 [![天网](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.6.0/site/screens/collaboration-board.png)](https://suifei.github.io/dsh-ai-team/gallery.html#43)
 
-顶部区分 **中心枢纽** 和 **参与者**。切换 [列表](https://suifei.github.io/dsh-ai-team/gallery.html#47) 看谁正在推进，点 [贡献榜](https://suifei.github.io/dsh-ai-team/gallery.html#48) 的节点名称回查具体问题。局域网中心默认使用 `12345`，申请公网地址时可选的代理默认使用 `8080`。
+**同一个项目，两种身份。** 点 **中心枢纽** 向自己的项目发布问题，点 **参与者** 给同事的项目提需求。切换时本机枢纽继续运行，两边的草稿各自保留。
+
+| 中心枢纽 · 邀请同事，管理授权 | 参与者 · 先看发给谁，再点「发给枢纽」 |
+| --- | --- |
+| [![本机枢纽的邀请、网络和问题发布入口](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.6.0/site/screens/collaboration-hub.png)](https://suifei.github.io/dsh-ai-team/gallery.html#49) | [![切到参与者，给订单体验组提出需求](https://raw.githubusercontent.com/suifei/dsh-ai-team/v0.6.0/site/screens/collaboration-participant.png)](https://suifei.github.io/dsh-ai-team/gallery.html#50) |
+
+点 **发给枢纽** 后，问题进入对方的「待领取」列。想让自己的团队直接接手，点输入框旁的 **交给本机团队** 图标。[在问题下补充要求](https://suifei.github.io/dsh-ai-team/gallery.html#51)。
+
+切换 [列表](https://suifei.github.io/dsh-ai-team/gallery.html#47) 看谁正在推进，点 [贡献榜](https://suifei.github.io/dsh-ai-team/gallery.html#48) 的节点名称回查具体问题。局域网中心默认使用 `12345`，申请公网地址时可选的代理默认使用 `8080`。
 
 | 局域网直接邀请，异地按需开启临时公网 | 在 PR 里核对修改，批准后再合入 |
 | --- | --- |
@@ -63,7 +71,7 @@
 
 [跟图操作 · 局域网和公网两种接入方式](https://suifei.github.io/dsh-ai-team/collaboration.html) · [查看公网设置](https://suifei.github.io/dsh-ai-team/gallery.html#38) · [查看设备授权](https://suifei.github.io/dsh-ai-team/gallery.html#41)
 
-截图来自两个隔离的 DSH Web 实例，使用受控模型和虚构订单，地址与邀请码已脱敏。公网默认关闭，临时使用需发起人安装 cloudflared。只向可信成员授权，领取时会传输 Git 基线和历史。
+截图来自两个隔离的 DSH Web 实例，使用虚构订单，执行与评审采用受控模型，地址与邀请码已脱敏。公网默认关闭，临时使用需发起人安装 cloudflared。只向可信成员授权，领取时会传输 Git 基线和历史。
 
 ## 从一句话到一张任务卡
 
