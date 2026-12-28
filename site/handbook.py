@@ -118,10 +118,10 @@ def articles(root: Path, version: str) -> list[tuple[str, str, str]]:
         pages.append((slug, title, intro + _render("\n\n".join(parts), root, version)))
 
     install = readme["快速开始"]
-    task = readme["从一句话到一张任务卡"]
+    task = guide["从一句话到一张任务卡"]
     main_chat = guide["按窗口宽度阅读主对话"]
-    parallel = readme["怎么看哪些 Agent 正在同时执行？"]
-    suggestions = readme["DSH 会话里的下一步建议"]
+    parallel = guide["怎么看哪些 Agent 正在同时执行？"]
+    suggestions = guide["DSH 会话里的下一步建议"]
     delivery = guide["对比优化前后的交付"]
     setup = guide["从 DSH 会话建队"]
 
@@ -149,10 +149,10 @@ def articles(root: Path, version: str) -> list[tuple[str, str, str]]:
         "打开普通项目的 **任务中心**，在蓝色工具栏点 **依赖图**。拖动画布平移，滚动滚轮或用双指捏合缩放。点「适应画布」查看全局，点「定位当前任务」回到正在推进的步骤。沿橙色箭头找出还在等待的前置任务，点卡号查看详情。",
         "[打开工作流画布](gallery.html#13) · [查看大图](gallery.html#14) · [缩小看全局](gallery.html#15)",
         "## 安排并行步骤",
-        _part(readme["哪些步骤能一起做？"], "用 **＋ 派任务**").split("下图")[0],
-        _part(readme["哪些步骤能一起做？"], "新建的独立任务").split("\n\n![")[0],
-        _part(readme["哪些步骤能一起做？"], "本地 Git 仓库").split("\n\n")[0],
-        _part(readme["哪些步骤能一起做？"], "成员共用"),
+        _part(guide["哪些步骤能一起做？"], "用 **＋ 派任务**").split("下图")[0],
+        _part(guide["哪些步骤能一起做？"], "新建的独立任务").split("\n\n![")[0],
+        _part(guide["哪些步骤能一起做？"], "本地 Git 仓库").split("\n\n")[0],
+        _part(guide["哪些步骤能一起做？"], "成员共用"),
         "## 为什么有的任务要等",
         "七张独立任务卡共用六个名额时，第一位成员释放名额，队首就能补上。如果第七张卡要汇总前六份结果，就需要等六项都通过验收。即使有空闲成员，依赖关系也依然生效。",
         "## 调整并发上限",
@@ -217,7 +217,7 @@ def articles(root: Path, version: str) -> list[tuple[str, str, str]]:
         _part(setup, "在已有工作目录", "运行中的项目"),
         _part(setup, "需要一次确认"),
         "## 调整成员与岗位", guide["从 DSH 会话调整编制"],
-        "## 调整团队提示词", _part(readme["调整团队提示词"], "打开 **团队管理", "!["),
+        "## 调整团队提示词", _part(guide["调整团队提示词"], "打开 **团队管理", "!["),
         "## 用一个样本试跑团队", guide["按蓝图试跑"])
 
     add("routine", "常驻任务与长期记忆",
@@ -236,7 +236,7 @@ def articles(root: Path, version: str) -> list[tuple[str, str, str]]:
         "## 打开文渊阁时出现 503", guide["打开文渊阁后提示 503"],
         "## 交办后没有新任务",
         "先看交办回执，再检查项目是否已经指定工作目录、项目运行开关是否打开。已送达表示消息进入了负责人会话。进入「并发」可以区分正在等待运行名额的成员和正在等待验收人的任务。",
-        "## 长时间运行时的内存保护", readme["长时间运行时的内存保护"],
+        "## 长时间运行时的内存保护", guide["长时间运行时的内存保护"],
         f"[提交问题]({REPO}/issues/new/choose) · [查看最近更新](changes.html)")
 
     add("mobile", "DSH Go 手机端",
